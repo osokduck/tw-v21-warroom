@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-V21.8.7 GitHub Actions 雲端全自動盤後更新引擎（純 Python 內建、零外部套件依賴）
+V21.9.0 GitHub Actions 雲端全自動盤後更新引擎（純 Python 內建、零外部套件依賴）
 ================================================================================
-V21.8.7 升級項目：
+V21.9.0 升級項目：
 1. 【大盤＋個股真實 K 線整合包】data/kline_bundle.json 新增 TAIEX（加權指數）與 OTC（櫃買指數）
    近 260 日真實日 K，並收錄 TOP10、RS 前 10 與核心權值股之真實日 K（160根）與 60分K（180根）。
 2. 【全市場個股五構面得分拆解】每檔個股額外輸出 p5=[宏觀,籌碼,技術,主升基本,風控]、
@@ -373,7 +373,7 @@ def fetch_taifex_foreign_tx():
 
 def analyze_us_market_impact(gsum, trade_dt):
     """
-    V21.8.7 美股最新收盤連動分析引擎（每日 06:00 CST 美股收盤後自動納入評分與開盤預判）
+    V21.9.0 美股最新收盤連動分析引擎（每日 06:00 CST 美股收盤後自動納入評分與開盤預判）
     ================================================================================
     - 依據 TSM ADR (35%)、費城半導體 SOX (30%)、輝達 NVDA (20%)、那斯達克 NASDAQ (15%)
       計算「美股科技對台股傳導脈衝 (impulsePct)」，並結合美債10Y (^TNX) 與台幣匯率 (TWD=X)
@@ -635,6 +635,104 @@ def fetch_index_60m(sym, max_dt=None, daily_fallback_rows=None):
     }
 
 
+
+def build_push_digest(meta_out, stocks_list=None):
+    """組裝精簡高密度的 Telegram / LINE 主動推播戰情摘要"""
+    m = meta_out or {}
+    tx = m.get("taiex") or {}
+    otc = m.get("otc") or {}
+    br = m.get("breadth") or {}
+    ua = m.get("usAnalysis") or {}
+    rg = (m.get("marketRegime") or {}).get("current") or {}
+    rw = (m.get("marketRegime") or {}).get("reboundWatch") or {}
+    sa = m.get("sectorAnalysis") or {}
+    im = m.get("instiMarket") or {}
+    smap = {str(s.get("c") or s.get("code") or ""): s for s in (stocks_list or [])}
+
+    sess = m.get("sessionLabel") or "盤後戰情"
+    lines = [
+        f"📊 【台股 V21.9.0 {sess}】{m.get('date', TODAY)}",
+        f"加權 {tx.get('close', 0):,.1f} ({tx.get('chg', 0):+.2f}%)｜櫃買 {otc.get('close', 0):,.2f} ({otc.get('chg', 0):+.2f}%)",
+    ]
+    if tx.get("k60m"):
+        k60 = tx["k60m"]
+        lines.append(f"加權 60K 240MA：{k60.get('m240', 0):,.1f} ({k60.get('b240', 0):+.2f}%)")
+    lines.append(
+        f"🎯 V21 總分：{m.get('marketScore', 0)}/100（{m.get('marketState', '')}）｜位階：{rg.get('regimeName', '—')}"
+    )
+    lines.append(f"🛡️ 建議總倉位上限：{m.get('positionAdvice', '—')}")
+    if ua.get("headline"):
+        lines.append(f"🇺🇸 美股連動({ua.get('usDate', '')})：{ua.get('headline')}")
+    lines.append(
+        f"📈 全市場廣度({br.get('totalStocks', 0)}檔實算)：漲{br.get('up', 0)}/跌{br.get('down', 0)}/漲停{br.get('limitUp', 0)}｜站20MA {br.get('above20ma', 0)}%"
+    )
+    if rw.get("checks"):
+        lamps = " ".join(f"{'✅' if ck.get('ok') else '⬜'}燈{i+1}" for i, ck in enumerate(rw["checks"]))
+        lines.append(f"🚦 轉折抄底三燈號：{rw.get('passedCount', 0)}/3（{lamps}）")
+    lines.append(
+        f"🏛️ 上市法人：{im.get('twseTotal', 0):+.1f}億（外{im.get('twseForeign', 0):+.1f}／投{im.get('twseTrust', 0):+.1f}）"
+    )
+    # 連續流出流入重點板塊
+    hi_al = [a for a in (sa.get("streakAlerts") or []) if a.get("type") in ("inflow_streak", "outflow_streak")][:2]
+    if hi_al:
+        lines.append("💰 連續資金板塊：" + "；".join(f"{a.get('ind')}({a.get('tag')})" for a in hi_al))
+    # TOP3
+    top3 = m.get("top3") or []
+    if top3:
+        t3_str = []
+        for i, t in enumerate(top3[:3], 1):
+            c = str(t.get("code", ""))
+            st = smap.get(c) or {}
+            px = st.get("p", st.get("price", ""))
+            sl = st.get("sl", "")
+            v21 = st.get("s", st.get("v21", ""))
+            t3_str.append(f"{i}.{c}{t.get('name','')} 現{px}/V21:{v21}/停損{sl}")
+        lines.append("🏆 突破TOP3：" + "｜".join(t3_str))
+    return "\n".join(lines)
+
+
+def send_push_notifications(meta_out, stocks_list=None):
+    """可選式主動推播（Telegram Bot / LINE Messaging API Push），未設 Secrets 時自動略過"""
+    tg_token = (os.environ.get("TELEGRAM_BOT_TOKEN") or "").strip()
+    tg_chat = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
+    line_token = (os.environ.get("LINE_CHANNEL_TOKEN") or "").strip()
+    line_user = (os.environ.get("LINE_USER_ID") or "").strip()
+    if not ((tg_token and tg_chat) or (line_token and line_user)):
+        return
+
+    text = build_push_digest(meta_out, stocks_list)
+
+    if tg_token and tg_chat:
+        try:
+            payload = json.dumps({"chat_id": tg_chat, "text": text, "disable_web_page_preview": True}).encode("utf-8")
+            req = urllib.request.Request(
+                f"https://api.telegram.org/bot{tg_token}/sendMessage",
+                data=payload,
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=12, context=CTX) as resp:
+                if resp.status == 200:
+                    log("  📨 Telegram 戰情推播發送成功！")
+        except Exception as e:
+            log(f"  ⚠️ Telegram 推播失敗（不影響網站更新）：{e}")
+
+    if line_token and line_user:
+        try:
+            payload = json.dumps({"to": line_user, "messages": [{"type": "text", "text": text[:4900]}]}).encode("utf-8")
+            req = urllib.request.Request(
+                "https://api.line.me/v2/bot/message/push",
+                data=payload,
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {line_token}"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=12, context=CTX) as resp:
+                if resp.status == 200:
+                    log("  📨 LINE Messaging API 戰情推播發送成功！")
+        except Exception as e:
+            log(f"  ⚠️ LINE 推播失敗（不影響網站更新）：{e}")
+
+
 def check_macro_stale(macro_cfg):
     """檢查 macro_config.json 是否超過 35 天未更新"""
     up_str = str(macro_cfg.get("updated_at") or "").strip()[:10]
@@ -660,9 +758,9 @@ def check_macro_stale(macro_cfg):
 
 def try_fast_us_morning_refresh(MACRO, gsum, trade_dt, t0):
     """
-    V21.8.7 早上 06:00 美股極速重算模式（5 分鐘 → ~20 秒）：
+    V21.9.0 早上 06:00 美股極速重算模式（5 分鐘 → ~20 秒）：
     若為 06:00 晨間／開盤前時段，且既有 data/v21_latest.json 已是最新官方台股收盤日 (trade_dt)
-    且已具備 V21.8.7 完整欄位（含大盤 60分K MA240），則不重抓 2,140 檔台股，
+    且已具備 V21.9.0 完整欄位（含大盤 60分K MA240），則不重抓 2,140 檔台股，
     直接用最新美股收盤價重算指標 03/04、全市場 V21 評分、首頁風險卡與每日報告。
     """
     if os.environ.get("FORCE_FULL") == "1" or NOW_TW.hour >= 14:
@@ -678,12 +776,12 @@ def try_fast_us_morning_refresh(MACRO, gsum, trade_dt, t0):
         old_stocks = old_data.get("stocks") or []
         if old_meta.get("date") != trade_dt or len(old_stocks) < 1500:
             return False
-        if old_meta.get("version") != "V21.8.7" or not old_meta.get("taiex", {}).get("k60m") or not old_meta.get("breadth", {}).get("fullMarketScan") or not old_meta.get("sectorAnalysis"):
+        if old_meta.get("version") != "V21.9.0" or not old_meta.get("taiex", {}).get("k60m") or not old_meta.get("breadth", {}).get("fullMarketScan") or not old_meta.get("sectorAnalysis") or ("pe" not in (old_stocks[0] or {})):
             return False
     except Exception:
         return False
 
-    log(f"⚡ [極速晨間模式] 台股基準日 {trade_dt} 已是最新 V21.8.7 完整結構，僅重算最新美股收盤與連動分析！")
+    log(f"⚡ [極速晨間模式] 台股基準日 {trade_dt} 已是最新 V21.9.0 完整結構，僅重算最新美股收盤與連動分析！")
     us_impact = analyze_us_market_impact(gsum, trade_dt)
     log(f"  🇺🇸 最新美股連動（{us_impact['usDate']}）：{us_impact['headline']}（宏觀調整 {us_impact['scoreDelta']:+.1f} 分）")
 
@@ -788,7 +886,7 @@ def try_fast_us_morning_refresh(MACRO, gsum, trade_dt, t0):
         json.dump(rg, f, ensure_ascii=False, indent=2)
     with open(latest_path, "w", encoding="utf-8") as f:
         json.dump(
-            {"meta": old_meta, "stocks": old_stocks, "sourceInfo": f"V21.8.7 晨間美股極速更新 {ts_now}（台股 {trade_dt}｜美股 {us_impact['usDate']}）"},
+            {"meta": old_meta, "stocks": old_stocks, "sourceInfo": f"V21.9.0 晨間美股極速更新 {ts_now}（台股 {trade_dt}｜美股 {us_impact['usDate']}）"},
             f, ensure_ascii=False, separators=(",", ":")
         )
 
@@ -833,7 +931,8 @@ def try_fast_us_morning_refresh(MACRO, gsum, trade_dt, t0):
     except Exception as e:
         log(f"  ⚠️ 晨間極速更新 MD 異常：{e}")
 
-    log(f"🎉 V21.8.7 晨間美股極速重算完成！（耗時 {time.time() - t0:.1f} 秒｜美股日 {us_impact['usDate']}｜大盤 V21 {mkt_tot}）")
+    send_push_notifications(old_meta, old_stocks)
+    log(f"🎉 V21.9.0 晨間美股極速重算完成！（耗時 {time.time() - t0:.1f} 秒｜美股日 {us_impact['usDate']}｜大盤 V21 {mkt_tot}）")
     return True
 
 
@@ -1616,7 +1715,7 @@ def run_dual_backtest_2000(stocks, daily_cache_mem, k60_state_mem, trade_dt, tx_
 
     return {
         "calibrated": True,
-        "version": "V21.8.7",
+        "version": "V21.9.0",
         "tradeDate": trade_dt,
         "windowStart": bear_start_seen if bear_start_seen != "9999-99-99" else trade_dt,
         "windowEnd": bear_end_seen if bear_end_seen != "0000-00-00" else trade_dt,
@@ -1684,7 +1783,7 @@ def run_taiex_2y_regime_backtest(tx_rw, otc_rw, breadth_hist, dual_bt, mkt_tot, 
     ORDER = ("BULL_ATTACK", "STRONG_SURGE", "OVERHEAT", "CONSOLIDATION", "BEAR_DEFENSE", "CRASH_ALERT")
 
     if not tx_rw or len(tx_rw) < 120:
-        return {"calibrated": False, "version": "V21.8.7", "note": "大盤歷史資料不足 120 日"}
+        return {"calibrated": False, "version": "V21.9.0", "note": "大盤歷史資料不足 120 日"}
 
     dts = [r[0][:10] for r in tx_rw]
     cl = [float(r[4]) for r in tx_rw]
@@ -2054,7 +2153,7 @@ def run_taiex_2y_regime_backtest(tx_rw, otc_rw, breadth_hist, dual_bt, mkt_tot, 
 
     return {
         "calibrated": True,
-        "version": "V21.8.7",
+        "version": "V21.9.0",
         "tradeDate": trade_dt,
         "windowStart": daily_states[0]["dt"],
         "windowEnd": daily_states[-1]["dt"],
@@ -2088,7 +2187,7 @@ def run_taiex_2y_regime_backtest(tx_rw, otc_rw, breadth_hist, dual_bt, mkt_tot, 
     }
 def build_sector_flow_analysis(stocks, daily_cache_mem, ph, trade_dt, ts_now):
     """
-    V21.8.7 台股版塊資金流出流入深度分析 × 連續流向提醒 × 主要版塊 10 檔核心個股引擎
+    V21.9.0 台股版塊資金流出流入深度分析 × 連續流向提醒 × 主要版塊 10 檔核心個股引擎
     ================================================================================
     - 真實金額口徑（億元）：同時計算各產業「成交額(億) / 佔比%」、「量價淨資金流(億, 紅盤成交額−黑盤成交額)」、
       「三大法人估計買賣超金額(億)（外資/投信拆解）」。
@@ -2353,7 +2452,7 @@ def build_sector_flow_analysis(stocks, daily_cache_mem, ph, trade_dt, ts_now):
         })
 
     return {
-        "version": "V21.8.7",
+        "version": "V21.9.0",
         "tradeDate": trade_dt,
         "syncedAt": ts_now,
         "recentDates": recent_dts[-5:],
@@ -2395,7 +2494,7 @@ def main():
     t0 = time.time()
     MACRO = load_macro()
     log("==================================================")
-    log("🚀 V21.8.7 GitHub Actions 雲端全自動盤後更新引擎啟動！")
+    log("🚀 V21.9.0 GitHub Actions 雲端全自動盤後更新引擎啟動！")
     log(f"🕒 台灣時間：{NOW_TW.strftime('%Y-%m-%d %H:%M:%S')}")
     log("==================================================")
 
@@ -2428,7 +2527,7 @@ def main():
     trade_dt = patch_official_indices(gsum, gfr)
     log(f"  📅 官方基準交易日：{trade_dt}")
 
-    # 早上 06:00 美股極速重算模式（若既有資料已為最新台股收盤日且為 V21.8.7，約 20 秒完成）
+    # 早上 06:00 美股極速重算模式（若既有資料已為最新台股收盤日且為 V21.9.0，約 20 秒完成）
     if try_fast_us_morning_refresh(MACRO, gsum, trade_dt, t0):
         return
 
@@ -2747,7 +2846,7 @@ def main():
     ms["10"], mn["10"] = (7, round(min(7.0, 3.0 + st_ind * 0.35), 1)), f"{st_ind}個產業平均漲逾1%"
 
     txt = calc_tech(tx_rw, {20: 0, 60: 0, 120: 0}) if len(tx_rw) >= 65 else None
-    # V21.8.7 廣度與站上20MA：全市場 100% 全部標的逐檔實算（零抽樣、不剔除任何有效標的）
+    # V21.9.0 廣度與站上20MA：全市場 100% 全部標的逐檔實算（零抽樣、不剔除任何有效標的）
     total_all = len(stocks)
     eq_stocks = [s for s in stocks if s.get("tp") != "ETF"] or stocks
     abv20_all_cnt = sum(1 for s in stocks if s["price"] > s["ma20"])
@@ -2923,7 +3022,7 @@ def main():
         rev_l.append(f"- 交易日 `{trade_dt}` 建檔完成，次一交易日盤後自動回測 TOP3 實績勝率。")
 
     ts_now = NOW_TW.strftime("%Y-%m-%d %H:%M")
-    log("💰 執行 V21.8.7 台股版塊資金流出流入深度分析、連續流向偵測與各版塊 10 檔核心個股彙整...")
+    log("💰 執行 V21.9.0 台股版塊資金流出流入深度分析、連續流向偵測與各版塊 10 檔核心個股彙整...")
     sector_analysis = build_sector_flow_analysis(stocks, daily_cache_mem, ph, trade_dt, ts_now)
     if sector_analysis.get("inflowSectors") and sector_analysis.get("outflowSectors"):
         _in0 = sector_analysis["inflowSectors"][0]
@@ -2940,7 +3039,7 @@ def main():
     hist_dates = sorted([d for d in ph if re.match(r"^\d{4}-\d{2}-\d{2}$", d)])[-60:]
     history_series = [{"dt": d, "ms": ph[d].get("ms", 50.0), "taiex": ph[d].get("taiex", 0.0), "above20ma": ph[d].get("above20ma", 0.0)} for d in hist_dates]
 
-    log("📝 [6/6] 正在輸出 V21.8.7 JSON、大盤+個股真實 K 線包與 17 節戰情報告...")
+    log("📝 [6/6] 正在輸出 V21.9.0 JSON、大盤+個股真實 K 線包與 17 節戰情報告...")
     st_m, act_m = lbl(mkt_tot)
     ts_now = NOW_TW.strftime("%Y-%m-%d %H:%M")
     pos_v21 = "70%～85%" if mkt_tot >= 80 else ("50%～65%" if mkt_tot >= 65 else "30%～45%")
@@ -2998,7 +3097,7 @@ def main():
     twse_dealer_est = round(twse_tot - fyi - tryi, 2) if isinstance(twse_tot, (int, float)) else 0.0
 
     meta_out = {
-        "version": "V21.8.7",
+        "version": "V21.9.0",
         "sessionLabel": us_impact["sessionLabel"],
         "usAnalysis": us_impact,
         "dualAlert": dual_bt,
@@ -3058,13 +3157,15 @@ def main():
         "dt": r["dt"], "c": r["code"], "n": r["name"], "m": r["mkt"], "i": r["ind"],
         "p": r["price"], "ch": r["chg"], "v": r["lots"], "vr": r["vr"], "rs": r["rs_rk"], "s": r["v21"],
         "p5": r["p5"], "m20": r["ma20"], "mc": round(r["mc"]),
+        "pe": round(r["pe"], 1) if r.get("pe") is not None else None,
+        "yoy": round(r["yoy"], 1) if r.get("yoy") is not None else None,
         "z": r["zhu"], "zd": r.get("zhu_dir", 1 if r["zhu"] else 0), "bd": r.get("b60_dir", 1 if r["b60"] else 0), "bsl": r.get("b60_sl", r.get("m20sl", 0.0)), "bb": r.get("b60_bias", r.get("bias20", 0.0)), "b": r["b60s"], "bm": r["bm"], "m240_60": r.get("m240_60"), "b240_60": r.get("b240_60"), "fl": r["fl"], "tl": r["tl"], "il": r["il"],
         "vw": r["vwap"], "sl": r["sl"], "t1": r["t1"], "t2": r["t2"], "g": r["gap_t"]
     } for r in sorted_stocks]
 
     with open(os.path.join(DATA_DIR, "v21_latest.json"), "w", encoding="utf-8") as f:
         json.dump(
-            {"meta": meta_out, "stocks": web_stocks, "sourceInfo": f"V21.8.7 自動更新 {trade_dt}（同步率 {sync_rate}%｜含{dual_bt['sampleSize']}檔3月回測）"},
+            {"meta": meta_out, "stocks": web_stocks, "sourceInfo": f"V21.9.0 自動更新 {trade_dt}（同步率 {sync_rate}%｜含{dual_bt['sampleSize']}檔3月回測）"},
             f, ensure_ascii=False, separators=(",", ":")
         )
     with open(os.path.join(DATA_DIR, "dual_alert_backtest.json"), "w", encoding="utf-8") as f:
@@ -3074,7 +3175,7 @@ def main():
     with open(os.path.join(DATA_DIR, "sector_flow.json"), "w", encoding="utf-8") as f:
         json.dump(sector_analysis, f, ensure_ascii=False, indent=2)
 
-    # 2. V21.8.7 kline_bundle.json: Include TAIEX & OTC real daily bars + Top20/Core daily & 60m real bars!
+    # 2. V21.9.0 kline_bundle.json: Include TAIEX & OTC real daily bars + Top20/Core daily & 60m real bars!
     bundle_codes = set([r["code"] for r in top10] + [r["code"] for r in rs20[:10]] + ["2330", "2317", "2454", "2308", "2303", "2382", "3711", "2412", "2597", "2610", "2618", "1303", "2881", "2882", "6614", "3023"])
     kline_bundle = {"tradeDate": trade_dt, "indices": {}, "indices60m": {}, "daily": {}, "k60m": {}}
     for ik in ("TAIEX", "OTC"):
@@ -3099,7 +3200,7 @@ def main():
     inf = sorted(ist, key=lambda x: (x["achg"], x["il"]), reverse=True)[:6]
     outf = sorted(ist, key=lambda x: (x["achg"], x["il"]))[:6]
     md = [
-        f"# 台股二十大指標最終版（V21.8.7 雲端全自動版）每日量化戰情報告（{trade_dt}）",
+        f"# 台股二十大指標最終版（V21.9.0 雲端全自動版）每日量化戰情報告（{trade_dt}）",
         f"**行情基準日**：`{trade_dt}`（同步率 `{sync_rate}%`）｜**美股最新基準日**：`{us_impact['usDate']}`（{us_impact['sessionLabel']}）｜**產出時間**：{ts_now}｜**有效樣本**：`{len(stocks)}` 檔｜**大盤 V21 總分**：**`{mkt_tot}/100`（{st_m}／{act_m}）**\n",
         "---", "## 1｜全球經濟與美股"
     ]
@@ -3219,7 +3320,7 @@ def main():
             f"- **目前大盤位階判定**：**`{_cur['regimeName']}`**（風險等級 **`{_cur['riskLevel']}/5` — {_cur['riskLabel']}**｜建議總倉位上限 **`{_cur['posCap']}`**）。",
             f"- **關鍵均線與 2,000 檔廣度**：收盤 `{_cur['c']:,.1f}`｜20MA `{_cur['m20']:,.0f}`（`{_cur['b20']:+.2f}%`）｜60MA `{_cur['m60']:,.0f}`（`{_cur['b60']:+.2f}%`）｜240MA 年線 `{_cur['m240']:,.0f}`（`{_cur['b240']:+.2f}%`）｜2,000 檔站上月線 **`{_cur['abv20Pct']}%`**。",
             f"- **大盤 60分K MA240 分水嶺**：加權 60分K 240MA " + (f"`{tx_60m['m240']:,.1f}`（`{tx_60m['b240']:+.2f}%`，{tx_60m['status']}）" if tx_60m else "待更新") + "｜櫃買 60分K 240MA " + (f"`{otc_60m['m240']:,.2f}`（`{otc_60m['b240']:+.2f}%`，{otc_60m['status']}）" if otc_60m else "待更新") + "。",
-            f"- **2 年動態控倉回測驗證（{taiex_bt['tradingDays']} 交易日）**：V21.8.7 六階控倉總報酬 **`{_sv['v21Regime']['totalRet']:+.2f}%`** / 最大回撤 MDD **`{_sv['v21Regime']['mdd']}%`** / Calmar **`{_sv['v21Regime']['calmar']}`** vs. 大盤滿倉死抱總報酬 `{_sv['buyHold']['totalRet']:+.2f}%` / MDD `{_sv['buyHold']['mdd']}%`（少扛 **`{_sv['drawdownSavedPct']}%`** 跌幅，年化波動降低 **`{_sv['volReducedPct']}%`**）。",
+            f"- **2 年動態控倉回測驗證（{taiex_bt['tradingDays']} 交易日）**：V21.9.0 六階控倉總報酬 **`{_sv['v21Regime']['totalRet']:+.2f}%`** / 最大回撤 MDD **`{_sv['v21Regime']['mdd']}%`** / Calmar **`{_sv['v21Regime']['calmar']}`** vs. 大盤滿倉死抱總報酬 `{_sv['buyHold']['totalRet']:+.2f}%` / MDD `{_sv['buyHold']['mdd']}%`（少扛 **`{_sv['drawdownSavedPct']}%`** 跌幅，年化波動降低 **`{_sv['volReducedPct']}%`**）。",
             "\n### 2 年六大位階歷史統計（未來 5日 / 10日 / 20日大盤實測）\n",
             "| 位階燈號 | 建議倉位 | 出現天數(占比) | 未來5日勝率/均報 | 未來10日勝率/均報 | 未來20日勝率/均報 | 20日均回撤/最壞 |",
             "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
@@ -3248,13 +3349,14 @@ def main():
     with open(os.path.join(DATA_DIR, "V21_最新每日報告.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md))
 
-    flds = ["dt", "code", "name", "mkt", "ind", "price", "chg", "lots", "vr", "rs_rk", "v21", "ma20", "zhu", "m240_60", "b240_60", "b60s", "fl", "tl", "il", "mc", "vwap", "sl", "t1", "t2", "gap_t"]
+    flds = ["dt", "code", "name", "mkt", "ind", "price", "chg", "lots", "vr", "rs_rk", "v21", "pe", "yoy", "ma20", "zhu", "m240_60", "b240_60", "b60s", "fl", "tl", "il", "mc", "vwap", "sl", "t1", "t2", "gap_t"]
     with open(os.path.join(DATA_DIR, "V21_全市場評分_最新.csv"), "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, fieldnames=flds, extrasaction="ignore")
         w.writeheader()
         w.writerows(sorted_stocks)
 
-    log(f"🎉 V21.8.7 雲端全自動更新完成！（耗時 {time.time() - t0:.1f} 秒｜{len(stocks)} 檔｜基準日 {trade_dt}｜大盤 V21 {mkt_tot}）")
+    send_push_notifications(meta_out, web_stocks)
+    log(f"🎉 V21.9.0 雲端全自動更新完成！（耗時 {time.time() - t0:.1f} 秒｜{len(stocks)} 檔｜基準日 {trade_dt}｜大盤 V21 {mkt_tot}）")
 
 
 if __name__ == "__main__":
