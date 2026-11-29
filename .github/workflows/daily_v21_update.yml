@@ -1,4 +1,4 @@
-name: 台股 V21.8.2 每日全自動更新（含 06:00 美股晨間連動）
+name: 台股 V21.9.0 每日全自動更新（含 06:00 美股晨間連動）
 
 on:
   push:
@@ -41,7 +41,7 @@ jobs:
         run: |
           mkdir -p scripts data
           if [ -f "v21_ci.py" ]; then mv -f "v21_ci.py" "scripts/v21_ci.py"; fi
-          for f in v21_latest.json kline_bundle.json macro_config.json v21_hist.json dual_alert_backtest.json taiex_regime_backtest.json V21_最新每日報告.md V21_全市場評分_最新.csv; do
+          for f in v21_latest.json kline_bundle.json macro_config.json v21_hist.json dual_alert_backtest.json taiex_regime_backtest.json sector_flow.json V21_最新每日報告.md V21_全市場評分_最新.csv; do
             if [ -f "$f" ]; then mv -f "$f" "data/$f"; fi
           done
 
@@ -50,7 +50,12 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: 4. 執行 V21.8.2 戰情分析（美股連動＋全市場評分＋2年位階回測）
+      - name: 4. 執行 V21.9.0 戰情分析（美股連動＋全市場評分＋2年位階回測＋自動推播）
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          LINE_CHANNEL_TOKEN: ${{ secrets.LINE_CHANNEL_TOKEN }}
+          LINE_USER_ID: ${{ secrets.LINE_USER_ID }}
         run: python3 -B scripts/v21_ci.py
 
       - name: 5. 自動提交最新戰情資料（防衝突自動重試）
@@ -79,9 +84,9 @@ jobs:
             TW_DATE=$(TZ='Asia/Taipei' date '+%Y-%m-%d %H:%M')
             TW_HOUR=$(TZ='Asia/Taipei' date '+%-H')
             if [ "$TW_HOUR" -lt 12 ]; then
-              COMMIT_MSG="🌅 自動更新美股盤後與台股晨間連動 V21.8.2 (${TW_DATE} CST)"
+              COMMIT_MSG="🌅 自動更新美股盤後與台股晨間連動 V21.9.0 (${TW_DATE} CST)"
             else
-              COMMIT_MSG="📊 自動更新台股 V21.8.2 盤後戰情 (${TW_DATE} CST)"
+              COMMIT_MSG="📊 自動更新台股 V21.9.0 盤後戰情 (${TW_DATE} CST)"
             fi
             git commit -m "$COMMIT_MSG"
             if git push origin main; then
