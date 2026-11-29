@@ -4139,8 +4139,7 @@ document.getElementById("btnNextPage").addEventListener("click", () => { scrPage
 document.getElementById("btnExportCsv").addEventListener("click", () => {
   const list = getFilteredStocks();
   const lines = ["代號,名稱,產業,現價,漲跌%,張數,RS,V21,法人合計,本益比PE,月營收YoY%,VWAP20,3%停損,目標1,目標2"].concat(list.map(s => [s.c, `"${s.n}"`, `"${s.i}"`, s.p, s.ch, s.v, s.rs, s.s, s.il, s.pe ?? "", s.yoy ?? "", s.vw, s.sl, s.t1, s.t2].join(",")));
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + lines.join("
-")], { type: "text/csv;charset=utf-8" }));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8" }));
   a.download = `V21_9_篩選結果_${appMeta.date}.csv`; a.click(); toast(`📤 已匯出 ${list.length} 檔 CSV`);
 });
 
