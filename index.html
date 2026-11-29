@@ -34,7 +34,7 @@
 body {
   font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
   background: var(--bg); color: var(--text); line-height: 1.45;
-  padding-bottom: 74px; overflow-x: hidden;
+  padding-bottom: 74px; overflow-x: clip;
 }
 .up { color: var(--up); } .down { color: var(--down); } .muted { color: var(--muted); }
 .cyan { color: var(--cyan); } .amber { color: var(--amber); }
@@ -122,6 +122,7 @@ main { max-width: 1420px; margin: 10px auto; padding: 0 10px; }
 .kpi-sub { font-size: 11px; color: var(--muted); }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
+.grid-2 > *, .grid-3 > * { min-width: 0; }
 
 .alert-banner {
   background: linear-gradient(90deg, rgba(239,68,68,.16), rgba(245,158,11,.10));
@@ -292,26 +293,36 @@ input[type=range].ind-slider { width: 105px; accent-color: var(--cyan); vertical
 .book-bar-a { position:absolute; top:0; bottom:0; left:0; background:rgba(34,197,94,.16); pointer-events:none; }
 
 
-/* V21.9.0 Paid-Grade UI Upgrades: Sticky Columns, Portfolio Dashboard, Focus Mode, Custom Screener */
+/* V21.9.0 Paid-Grade UI Upgrades: Sticky Columns (iOS Safari Safe), Portfolio Dashboard, Focus Mode, Custom Screener */
+.tbl-wrap.tbl-sticky-first table,
+.tbl-wrap.tbl-sticky-second table { border-collapse: separate; border-spacing: 0; }
+
 .tbl-wrap.tbl-sticky-first th:first-child,
 .tbl-wrap.tbl-sticky-first td:first-child {
-  position: sticky; left: 0; z-index: 2;
-  background: var(--panel); box-shadow: 2px 0 6px rgba(0,0,0,.35);
+  position: -webkit-sticky; position: sticky; left: 0; z-index: 2;
+  background: var(--panel); border-right: 1px solid var(--border);
+  box-shadow: 2px 0 6px rgba(0,0,0,.38);
 }
 .tbl-wrap.tbl-sticky-first th:first-child { z-index: 4; background: #0f1623; }
+.tbl-wrap.tbl-sticky-first.tbl-sticky-p2 td:first-child { background: var(--panel2); }
 
 .tbl-wrap.tbl-sticky-second th:nth-child(1),
 .tbl-wrap.tbl-sticky-second td:nth-child(1) {
-  position: sticky; left: 0; z-index: 2;
-  background: var(--panel); min-width: 30px; width: 30px;
+  position: -webkit-sticky; position: sticky; left: 0; z-index: 2;
+  background: var(--panel); min-width: 32px; width: 32px; max-width: 32px;
+  padding-left: 4px; padding-right: 4px;
 }
 .tbl-wrap.tbl-sticky-second th:nth-child(2),
 .tbl-wrap.tbl-sticky-second td:nth-child(2) {
-  position: sticky; left: 30px; z-index: 2;
-  background: var(--panel); box-shadow: 3px 0 7px rgba(0,0,0,.38);
+  position: -webkit-sticky; position: sticky; left: 32px; z-index: 2;
+  background: var(--panel); border-right: 1px solid var(--border);
+  box-shadow: 3px 0 7px rgba(0,0,0,.40);
 }
 .tbl-wrap.tbl-sticky-second th:nth-child(1),
 .tbl-wrap.tbl-sticky-second th:nth-child(2) { z-index: 4; background: #0f1623; }
+tbody tr.sec-row-active td { background: #162942; }
+tbody tr.sec-row-active td:first-child,
+tbody tr.sec-row-active td:nth-child(2) { background: #162942; }
 tbody tr.clickable:hover td:first-child,
 tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
 
@@ -410,6 +421,15 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
     <!-- V21.9.0 US Market Morning Linkage Card -->
     <div class="card us-card" id="usImpactCard" style="display:none;"></div>
 
+    <!-- V21.9.0 Always-Visible US Stock Indices & Global Markets in Overview -->
+    <div class="card" id="globalIndicesCard">
+      <div class="card-hdr">
+        <div class="card-title">🇺🇸 美股指數、全球經濟與匯率利率 <span class="badge b-muted" id="syncStatusBadge">內建基準資料</span></div>
+        <div class="muted" style="font-size:11px;" id="macroNoteText"></div>
+      </div>
+      <div class="ticker-grid" id="globalGrid"></div>
+    </div>
+
     <!-- V21.8 2-Year Market Index Regime & 2,000-Stock Risk Alert Panel -->
     <div class="card" id="marketRegimeCard">
       <div class="card-hdr">
@@ -465,7 +485,7 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
     <div class="deep-toggle-bar" id="btnToggleOvDeep">
       <div>
         <strong style="font-size:13px;" id="ovDeepTitle">📂 展開深度體檢與圖表</strong>
-        <div class="muted" style="font-size:11px;margin-top:1px;">資金板塊 TOP3 速覽｜全球經濟報價｜近30日趨勢｜五大構面｜評分分布｜警訊策略回測</div>
+        <div class="muted" style="font-size:11px;margin-top:1px;">資金板塊 TOP3 速覽｜近30日趨勢｜五大構面｜評分分布｜警訊策略回測</div>
       </div>
       <span class="badge b-cyan" id="ovDeepToggleBadge">點擊展開 ▼</span>
     </div>
@@ -478,14 +498,6 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
           <button class="btn btn-primary btn-sm" onclick="jumpToSectorFlow()">完整資金板塊與提醒 →</button>
         </div>
         <div class="grid-2" id="ovSectorPreviewGrid"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-hdr">
-          <div class="card-title">🌍 全球經濟、美股與匯率利率 <span class="badge b-muted" id="syncStatusBadge">內建基準資料</span></div>
-          <div class="muted" style="font-size:11px;" id="macroNoteText"></div>
-        </div>
-        <div class="ticker-grid" id="globalGrid"></div>
       </div>
 
       <div class="grid-2">
@@ -3095,7 +3107,7 @@ function renderOverviewSectorFlow() {
     const miniTbl = (title, col, list, dir) => `
       <div style="background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:8px 9px;">
         <div style="font-size:12px;font-weight:800;color:${col};margin-bottom:5px;">${title}（點擊看 10 檔個股）</div>
-        <div class="tbl-wrap"><table>
+        <div class="tbl-wrap tbl-sticky-first tbl-sticky-p2"><table>
           <thead><tr><th class="l">版塊</th><th class="c">連流</th><th>量價流(億)</th><th>法人(億)</th><th>均漲跌</th></tr></thead>
           <tbody>${list.slice(0, 3).map(r => `
             <tr class="clickable" onclick="jumpToSectorFlow('${dir}', '${r.ind}')">
@@ -3152,7 +3164,7 @@ function renderSectorFlowDeep() {
   }
 
   const rowHtml = (r, dir) => `
-    <tr class="clickable" style="${activeSecInd === r.ind && activeSecDir === dir ? 'background:rgba(56,189,248,.16);' : ''}" onclick="selectSectorTop10('${dir}', '${r.ind}')">
+    <tr class="clickable ${activeSecInd === r.ind && activeSecDir === dir ? 'sec-row-active' : ''}" onclick="selectSectorTop10('${dir}', '${r.ind}')">
       <td class="l"><strong>${r.ind}</strong> <span class="muted" style="font-size:10px;">(${r.cnt})</span></td>
       <td class="c">${fmtStreakBadge(r)}</td>
       <td class="${chgCls(r.pvYi)}"><strong>${fmtSigned(r.pvYi,1)}</strong></td>
