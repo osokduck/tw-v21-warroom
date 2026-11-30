@@ -739,7 +739,7 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
             <button class="btn btn-sm" id="btnZoomReset">重置</button>
             <button class="btn btn-sm" id="btnKlineFocus" title="收合上方搜尋列放大K線">⛶ 專注</button>
             <select id="subIndSel" class="ctrl" style="padding:4px 6px;font-size:11px;">
-              <option value="vol">量</option>
+              <option value="vol">成交張數</option>
               <option value="macd">MACD</option>
               <option value="kd">KD(9)</option>
             </select>
@@ -1220,6 +1220,8 @@ function scoreTier(sc) {
 }
 function fmtNum(v, dec = 2) { return (v === null || v === undefined || isNaN(v)) ? "—" : Number(v).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec }); }
 function fmtInt(v) { return (v === null || v === undefined || isNaN(v)) ? "—" : Math.round(Number(v)).toLocaleString("en-US"); }
+function fmtLots(v, isIdx = false) { if (v === null || v === undefined || isNaN(v)) return "—"; const n = Math.round(Number(v)); return isIdx ? (n > 0 ? fmtInt(n) : "—") : (fmtInt(n) + "張"); }
+function fmtVolAxis(v) { if (!v || isNaN(v)) return "0"; const n = Math.round(Number(v)); if (n >= 100000) return (n / 10000).toFixed(0) + "萬"; if (n >= 10000) return (n / 10000).toFixed(1) + "萬"; return n.toLocaleString("en-US"); }
 function fmtSigned(v, dec = 2, suf = "") { if (v === null || v === undefined || isNaN(v)) return "—"; const n = Number(v); return (n > 0 ? "+" : "") + fmtNum(n, dec) + suf; }
 function chgCls(v) { return v > 0 ? "up" : (v < 0 ? "down" : "muted"); }
 
@@ -3522,7 +3524,7 @@ function renderKlineView() {
   const tier = scoreTier(s.s);
   document.getElementById("klTitle").textContent = `${s.c} ${s.n}`;
   document.getElementById("klPriceBadge").innerHTML = `<span class="${chgCls(s.ch)}">${fmtNum(s.p)} (${fmtSigned(s.ch,2,"%")})</span>`;
-  document.getElementById("klSubBadge").innerHTML = `<span class="badge ${tier.cls}">V21 ${s.s}</span> <span class="badge b-muted">${s.i}</span>`;
+  document.getElementById("klSubBadge").innerHTML = `<span class="badge ${tier.cls}">V21 ${s.s}</span> <span class="badge b-muted">${s.i}</span>${!s.isIndex ? ` <span class="badge b-amber">成交 ${fmtInt(s.v)}張${s.vr > 0 ? " (" + fmtNum(s.vr, 2) + "x)" : ""}</span>` : ""}`;
   const bwBtn = document.getElementById("btnToggleWatch");
   if (s.isIndex) { bwBtn.style.display = "none"; }
   else {
@@ -3654,7 +3656,7 @@ function renderDiagCard(s) {
         <div style="display:flex;justify-content:space-between;font-size:10px;" class="muted"><span>委買力道 ${bPct}% (${fmtInt(bTot)})</span><span>委賣 ${100-bPct}% (${fmtInt(aTot)})</span></div>
         <div class="book-grid"><div>${rowsB}</div><div>${rowsA}</div></div>`;
       })()}
-    </div>` : (s._live ? `<div style="background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);border-radius:8px;padding:6px 9px;margin-bottom:8px;font-size:11px;"><span class="live-dot"></span><strong>盤中即時價</strong>：${fmtNum(s.p)}（${s._live.t || "即時"}｜開${s._live.o} 高${s._live.h} 低${s._live.l}）</div>` : '')}
+    </div>` : (s._live ? `<div style="background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);border-radius:8px;padding:6px 9px;margin-bottom:8px;font-size:11px;"><span class="live-dot"></span><strong>盤中即時價</strong>：${fmtNum(s.p)}（${s._live.t || "即時"}｜開${s._live.o} 高${s._live.h} 低${s._live.l}｜量 ${fmtInt(s.v)}張）</div>` : '')}
 
     <!-- 5-Pillar Mini Bars -->
     <div style="background:var(--panel2);padding:9px;border-radius:9px;margin-bottom:9px;">
@@ -3704,6 +3706,9 @@ function renderDiagCard(s) {
     </div>
 
     <div style="margin-top:9px;font-size:11.5px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;background:var(--panel2);padding:8px;border-radius:9px;">
+      <div><div class="muted" style="font-size:10.5px;">成交張數</div><strong class="amber">${fmtInt(s.v)} 張</strong></div>
+      <div><div class="muted" style="font-size:10.5px;">成交量比</div><strong class="${(s.vr || 0) >= 1.5 ? 'up' : 'cyan'}">${s.vr ? fmtNum(s.vr, 2) + "x" : "—"}</strong></div>
+      <div><div class="muted" style="font-size:10.5px;">法人合計(張)</div><strong class="${chgCls(s.il)}">${fmtSigned(s.il,0)}</strong></div>
       <div><div class="muted" style="font-size:10.5px;">外資(張)</div><strong class="${chgCls(s.fl)}">${fmtSigned(s.fl,0)}</strong></div>
       <div><div class="muted" style="font-size:10.5px;">投信(張)</div><strong class="${chgCls(s.tl)}">${fmtSigned(s.tl,0)}</strong></div>
       <div><div class="muted" style="font-size:10.5px;">距VWAP</div><strong class="${prem > 5 ? 'up' : 'cyan'}">${fmtSigned(prem,1,"%")}</strong></div>
@@ -3825,14 +3830,49 @@ function drawKlineCanvas() {
   const subTop = padT + mainH + gapH;
   ctx.strokeStyle = "#243044"; ctx.beginPath(); ctx.moveTo(padL, subTop - 5); ctx.lineTo(W - padR, subTop - 5); ctx.stroke();
 
+  const hIdxPre = (hoverIdx >= 0 && hoverIdx < slice.length) ? hoverIdx : slice.length - 1;
+  const hrPre = slice[hIdxPre];
+  const allVols = currentCandles.map(x => Number(x.v || 0));
+  const mv5 = calcSMA(allVols, 5);
+
   if (currentSubInd === "vol") {
-    const maxV = Math.max(...slice.map(x => x.v), 1);
+    const maxV = Math.max(...slice.map(x => Number(x.v || 0)), 1);
+    const vy = v => subTop + subH - (subH - 12) * (v / maxV);
+    // Mid horizontal guide line
+    ctx.save(); ctx.strokeStyle = "rgba(30,41,59,.85)"; ctx.setLineDash([3, 3]);
+    const midY = vy(maxV / 2);
+    ctx.beginPath(); ctx.moveTo(padL, midY); ctx.lineTo(W - padR, midY); ctx.stroke();
+    ctx.restore();
+
     slice.forEach((r, j) => {
-      const x = padL + step * (j + 0.5), bh = subH * (r.v / maxV);
+      const x = padL + step * (j + 0.5), bh = (subH - 12) * (Number(r.v || 0) / maxV);
       ctx.fillStyle = r.c >= r.o ? "rgba(239,68,68,.72)" : "rgba(34,197,94,.72)";
-      ctx.fillRect(x - cw / 2, subTop + subH - bh, cw, bh);
+      ctx.fillRect(x - cw / 2, subTop + subH - bh, cw, Math.max(1, bh));
     });
-    ctx.fillStyle = "#94a3b8"; ctx.font = "9.5px sans-serif"; ctx.fillText("量", W - padR + 5, subTop + 10);
+    // 5-bar volume moving average line
+    ctx.strokeStyle = "#facc15"; ctx.lineWidth = 1.2; ctx.beginPath();
+    let vSt = false;
+    for (let j = 0; j < slice.length; j++) {
+      const vm = mv5[startIdx + j]; if (!vm) continue;
+      const x = padL + step * (j + 0.5), y = vy(vm);
+      if (!vSt) { ctx.moveTo(x, y); vSt = true; } else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Right Y-axis ticks & unit label
+    ctx.fillStyle = "#94a3b8"; ctx.font = "9.5px sans-serif"; ctx.textAlign = "left";
+    ctx.fillText(s.isIndex ? "量" : "量(張)", W - padR + 4, subTop + 9);
+    ctx.fillText(fmtVolAxis(maxV), W - padR + 4, subTop + 21);
+    ctx.fillText(fmtVolAxis(maxV / 2), W - padR + 4, midY + 3);
+    ctx.fillText("0", W - padR + 4, subTop + subH);
+
+    // Top-left active bar volume readout in lots
+    const mv5Val = mv5[startIdx + hIdxPre];
+    ctx.fillStyle = "#fbbf24"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "left";
+    const volTitle = s.isIndex
+      ? `量 ${fmtLots(hrPre.v, true)}`
+      : `成交張數 ${fmtInt(hrPre.v)}張${mv5Val ? "｜5均量 " + fmtInt(mv5Val) + "張" : ""}`;
+    ctx.fillText(volTitle, padL + 4, subTop + 9);
   } else if (currentSubInd === "macd") {
     const e12 = calcEMA(allCloses, 12), e26 = calcEMA(allCloses, 26), dif = e12.map((v, i) => v - e26[i]), dea = calcEMA(dif, 9), hist = dif.map((v, i) => (v - dea[i]) * 2);
     let mAbs = 0.01; for (let i = startIdx; i < endIdx; i++) mAbs = Math.max(mAbs, Math.abs(dif[i]), Math.abs(dea[i]), Math.abs(hist[i]));
@@ -3868,6 +3908,7 @@ function drawKlineCanvas() {
     <span><strong>${hr.t}</strong> (${slice.length}根)</span>
     <span>開 <strong>${hr.o}</strong></span><span>高 <strong class="up">${hr.h}</strong></span>
     <span>低 <strong class="down">${hr.l}</strong></span><span>收 <strong class="${hr.c >= hr.o ? 'up' : 'down'}">${hr.c}</strong></span>
+    <span>量 <strong class="amber">${fmtLots(hr.v, s.isIndex)}</strong></span>
     <span style="color:#38bdf8">MA${p1}:${ma1[gIdx] ? ma1[gIdx].toFixed(1) : "—"}</span>
     <span style="color:#f97316">MA${p2}:${ma2[gIdx] ? ma2[gIdx].toFixed(1) : "—"}</span>
     <span style="color:#22c55e;font-weight:700;">MA${p3}:${ma3[gIdx] ? ma3[gIdx].toFixed(1) : (currentTF === "60m" && m60Ref.m240 ? m60Ref.m240.toFixed(1) : "—")}${(currentTF === "60m" && (ma3[gIdx] || m60Ref.m240)) ? (" (" + fmtSigned(((hr.c / (ma3[gIdx] || m60Ref.m240)) - 1) * 100, 1, "%") + ")") : ""}</span>
