@@ -253,6 +253,11 @@ input[type=range].ind-slider { width: 105px; accent-color: var(--cyan); vertical
 .trev-fill-bear { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #10b981, #22c55e); transition: width .25s; }
 .trev-chk { display: flex; justify-content: space-between; gap: 6px; padding: 3px 0; border-bottom: 1px dashed rgba(36,48,68,.55); font-size: 10.8px; }
 .trev-chk:last-child { border-bottom: none; }
+.alert-blade-240 { background: linear-gradient(90deg, rgba(168,85,247,.24), rgba(56,189,248,.16)); border: 1.5px solid rgba(56,189,248,.75); }
+.flow-diag-box { background: var(--panel2); border: 1px solid rgba(56,189,248,.38); border-radius: 9px; padding: 8px 10px; margin-bottom: 8px; font-size: 11.5px; }
+.flow-diag-box.hot { border-color: rgba(239,68,68,.55); background: linear-gradient(135deg, rgba(239,68,68,.11), rgba(15,22,35,.92)); }
+.b240-diag-box { background: var(--panel2); border: 1px solid rgba(168,85,247,.52); border-radius: 9px; padding: 8px 10px; margin-bottom: 8px; font-size: 11.5px; }
+.b240-diag-box.fresh { border-color: rgba(56,189,248,.72); background: linear-gradient(135deg, rgba(168,85,247,.16), rgba(56,189,248,.10)); }
 @media (max-width: 760px) { .trev-grid { grid-template-columns: 1fr; } }
 .dual-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; margin-bottom: 9px; font-size: 11.5px; }
 .dual-box.bull { border-color: rgba(239,68,68,.65); background: rgba(239,68,68,.09); }
@@ -431,6 +436,7 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
     <div class="alert-banner alert-rebound-ready" id="reboundAlertBanner" style="display:none;"></div>
     <div class="alert-banner alert-mkt-rev-warn" id="mktTrendRevBanner" style="display:none;"></div>
     <div class="alert-banner alert-rev-buy" id="revBuyAlertBanner" style="display:none;"></div>
+    <div class="alert-banner alert-blade-240" id="blade240AlertBanner" style="display:none;"></div>
 
     <div class="alert-banner" id="topAlertBanner">
       <div style="font-size:18px;">⚠️</div>
@@ -508,12 +514,30 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
     <div class="deep-toggle-bar" id="btnToggleOvDeep">
       <div>
         <strong style="font-size:13px;" id="ovDeepTitle">📂 展開深度體檢與圖表</strong>
-        <div class="muted" style="font-size:11px;margin-top:1px;">熱門股 TOP5 速覽｜資金板塊 TOP3｜近30日趨勢｜五大構面｜評分分布｜警訊回測</div>
+        <div class="muted" style="font-size:11px;margin-top:1px;">個股吸金×剛破240MA｜熱門股 TOP5｜資金板塊 TOP3｜近30日趨勢｜五大構面｜警訊回測</div>
       </div>
       <span class="badge b-cyan" id="ovDeepToggleBadge">點擊展開 ▼</span>
     </div>
 
     <div class="deep-panel" id="ovDeepWrap">
+      <!-- V21.9.3 Individual Stock Capital Inflow & Three-Blade Fresh 240MA Quick Preview -->
+      <div class="grid-2">
+        <div class="card" id="ovStockInflowCard">
+          <div class="card-hdr">
+            <div class="card-title">💸 個股資金流入 TOP5 速覽 <span class="badge b-up" id="ovStockInflowBadge">計算中...</span></div>
+            <button class="btn btn-primary btn-sm" onclick="jumpToStockInflow()">完整吸金分析 →</button>
+          </div>
+          <div class="tbl-wrap tbl-sticky-first" id="ovStockInflowPreview"></div>
+        </div>
+        <div class="card" id="ovBlade240Card">
+          <div class="card-hdr">
+            <div class="card-title">⚔️ 三刀流剛突破 240MA 速覽 <span class="badge b-purple" id="ovBlade240Badge">掃描中...</span></div>
+            <button class="btn btn-primary btn-sm" onclick="jumpToBlade240()">完整突破雷達 →</button>
+          </div>
+          <div class="tbl-wrap tbl-sticky-first" id="ovBlade240Preview"></div>
+        </div>
+      </div>
+
       <!-- V21.9.2 Hot Stocks Quick Preview Card -->
       <div class="card" id="ovHotStocksCard">
         <div class="card-hdr">
@@ -633,6 +657,35 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
       </div>
     </div>
 
+    <!-- V21.9.3 Three-Blade Fresh 240MA Breakout Analysis Card -->
+    <div class="card" id="blade240Card">
+      <div class="card-hdr">
+        <div class="card-title">⚔️ 三刀流剛突破 240MA 起漲分析 <span class="badge b-purple" id="blade240MetaBadge">掃描中...</span></div>
+        <div class="filter-bar" id="blade240Tabs" style="margin-bottom:0;">
+          <button class="fchip active" data-bmode="all" id="b240TabAll">💎 全部剛破240MA</button>
+          <button class="fchip" data-bmode="trio" id="b240TabTrio">⚔️ 三刀多頭初成</button>
+          <button class="fchip" data-bmode="cross" id="b240TabCross">⚡ 剛破240MA蓄勢</button>
+          <button class="fchip" data-bmode="inflow" id="b240TabInflow">💰 吸金×剛破240MA</button>
+          <button class="fchip" data-bmode="near" id="b240TabNear">🔍 貼近240MA待破</button>
+        </div>
+      </div>
+      <div class="sec-sum-strip" id="blade240Summary"></div>
+      <div class="muted" style="font-size:11px;margin-bottom:7px;" id="blade240Note"></div>
+      <div class="tbl-wrap tbl-sticky-second">
+        <table>
+          <thead>
+            <tr>
+              <th class="c">#</th><th class="l">代號名稱</th><th class="l">突破階段 / 距今</th>
+              <th>現價 / 漲跌%</th><th>60K 240MA (乖離%)</th><th class="l">三刀均線 (20/60/240)</th>
+              <th>資金流入 (法人億)</th><th class="c">量比</th><th>建議買區 / 3%停損</th>
+              <th class="l">起漲關鍵依據（點擊直開60分K）</th>
+            </tr>
+          </thead>
+          <tbody id="blade240Body"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-hdr">
         <div class="card-title">🏆 突破機率 TOP3 焦點卡（含籌碼背離與乖離自動檢核）</div>
@@ -746,6 +799,34 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
             </tr>
           </thead>
           <tbody id="inflowDualBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- V21.9.3 Individual Stock Capital Inflow Deep Analysis Card -->
+    <div class="card" id="stockInflowCard">
+      <div class="card-hdr">
+        <div class="card-title">💸 全市場個股資金流入深度分析 <span class="badge b-up" id="stockInflowMetaBadge">計算中...</span></div>
+        <div class="filter-bar" id="stockInflowTabs" style="margin-bottom:0;">
+          <button class="fchip active" data-simode="all">🔥 綜合資金流入</button>
+          <button class="fchip" data-simode="insti">🏦 法人買超金額(億)</button>
+          <button class="fchip" data-simode="consec">📅 連日價量流入</button>
+          <button class="fchip" data-simode="ratio">💎 法人高佔比鎖籌</button>
+        </div>
+      </div>
+      <div class="sec-sum-strip" id="stockInflowSummary"></div>
+      <div class="muted" style="font-size:11px;margin-bottom:7px;" id="stockInflowNote"></div>
+      <div class="tbl-wrap tbl-sticky-second">
+        <table>
+          <thead>
+            <tr>
+              <th class="c">#</th><th class="l">代號名稱</th><th class="l">資金流入定性</th>
+              <th>現價 / 漲跌%</th><th>當日量價淨流(億)</th><th>近5日淨流 / 連流</th>
+              <th>法人(億 / 張)</th><th class="c">法人佔比%</th><th>外資 / 投信(張)</th>
+              <th class="c">240MA突破 / 雙流</th><th>3%停損</th><th class="l">資金流評析</th>
+            </tr>
+          </thead>
+          <tbody id="stockInflowBody"></tbody>
         </table>
       </div>
     </div>
@@ -894,6 +975,8 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
         <button class="fchip" data-qf="rev_buy" id="scrRevBuyChip">🔄 反轉買入</button>
         <button class="fchip" data-qf="inflow_dual" id="scrInflowDualChip">💰 連入×雙流</button>
         <button class="fchip" data-qf="hot_stock" id="scrHotStockChip">🔥 熱門股</button>
+        <button class="fchip" data-qf="stock_inflow" id="scrStockInflowChip">💸 個股資金流入</button>
+        <button class="fchip" data-qf="fresh_240" id="scrFresh240Chip">⚔️ 剛破240MA</button>
         <button class="fchip" data-qf="dual">✅ 全雙流多頭</button>
         <button class="fchip" data-qf="lowbias">🎯 低乖離雙流</button>
         <button class="fchip" data-qf="blade">⚔️ 三刀多頭</button>
@@ -1985,6 +2068,8 @@ async function loadCloudSectorFlow() {
       appMeta.sectorAnalysis = r;
       renderOverviewSectorFlow();
   renderHotStocksSection();
+  renderStockInflowSection();
+  renderBlade240Section();
       if (activeTab === "sectors") { renderSectorFlowDeep(); drawSectorChart(); }
     }
   } catch (e) {}
@@ -2644,6 +2729,441 @@ function computeLiveMarketTrendReversal(rg) {
     bullChecks,
     bearChecks
   };
+}
+
+
+// ==================== V21.9.3 INDIVIDUAL STOCK CAPITAL INFLOW ENGINE ====================
+let activeStockInflowMode = "all";
+let activeBlade240Mode = "all";
+
+function evalStockInflow(s) {
+  const p = Number(s.p || 0);
+  const v = Number(s.v || 0);
+  const ch = Number(s.ch || 0);
+  const vr = Number(s.vr || 1.0);
+  const il = Number(s.il || 0);
+  const fl = Number(s.fl || 0);
+  const tl = Number(s.tl || 0);
+
+  const tYi = +((p * v * 1000) / 1e8).toFixed(2);
+  const pvYi = +((ch > 0 ? 1 : (ch < 0 ? -1 : 0)) * tYi).toFixed(2);
+  const iYi = +((il * p * 1000) / 1e8).toFixed(2);
+  const fYi = +((fl * p * 1000) / 1e8).toFixed(2);
+  const trYi = +((tl * p * 1000) / 1e8).toFixed(2);
+  const iRatio = tYi >= 0.05 ? +((iYi / Math.max(tYi, 0.01)) * 100).toFixed(1) : 0;
+
+  // 若後端已有近5日淨流與連續天數則同步沿用（盤中即時則將今日增量補上）
+  const hasSrvFlow = (s.pv5 !== undefined && s.pv5 !== null);
+  const pv5Yi = hasSrvFlow ? Number(s.pv5) : pvYi;
+  const pvStk = (s.pvs !== undefined && s.pvs !== null) ? Number(s.pvs) : (ch > 0 ? 1 : (ch < 0 ? -1 : 0));
+  const iStk = (s.istk !== undefined && s.istk !== null) ? Number(s.istk) : (iYi > 0.3 ? 1 : (iYi < -0.3 ? -1 : 0));
+
+  let rawSc =
+    Math.log1p(Math.max(pvYi, 0) * 6) * 10.5 +
+    Math.log1p(Math.max(iYi, 0) * 10) * 12.0 +
+    Math.log1p(Math.max(pv5Yi, 0) * 3) * 6.5 +
+    Math.max(0, Math.min(pvStk, 5)) * 4.2 +
+    Math.max(0, Math.min(iStk, 5)) * 4.5 +
+    (fl > 0 && tl > 0 ? 8.0 : 0) +
+    Math.min(Math.max(iRatio, 0), 35) * 0.35 +
+    (ch > 0 ? Math.min(Math.max(vr - 1.0, 0), 4.0) * 2.5 : 0);
+  if (iYi < -1.0) rawSc -= Math.min(22, Math.abs(iYi) * 2.0);
+  if (ch < -2.0 && iYi <= 0) rawSc *= 0.4;
+  const inflowScore = +Math.max(0, Math.min(100, rawSc)).toFixed(1);
+
+  let inflowTag = "⚡ 短線資金換手", inflowCls = "b-muted";
+  let inflowNote = `成交 ${fmtNum(tYi, 1)}億（量比 ${fmtNum(vr, 2)}x），法人 ${fmtSigned(iYi, 1, "億")}`;
+  let isDualIn = false, isConsecIn = false;
+
+  if (pvYi > 0 && iYi >= 1.0 && (pvStk >= 2 || iStk >= 2 || (fl > 0 && tl > 0))) {
+    inflowTag = "🔥 雙金連日強流"; inflowCls = "b-up"; isDualIn = true; isConsecIn = true;
+    inflowNote = `量價淨流入 +${fmtNum(pvYi, 1)}億（連${Math.max(pvStk, 1)}日）且法人買超 +${fmtNum(iYi, 1)}億（佔成交 ${fmtNum(iRatio, 0)}%）`;
+  } else if (pvYi > 0 && iYi >= 0.5) {
+    inflowTag = "💰 價量法人雙流入"; inflowCls = "b-up"; isDualIn = true;
+    inflowNote = `紅盤帶量 +${fmtNum(pvYi, 1)}億、法人同步買超 +${fmtNum(iYi, 1)}億，真金白銀推進`;
+  } else if (iYi >= 0.8 && ch <= 0) {
+    inflowTag = "💎 壓盤法人低接"; inflowCls = "b-cyan";
+    inflowNote = `股價壓回但法人逆勢吸籌 +${fmtNum(iYi, 1)}億（外${fmtSigned(fYi, 1)}/投${fmtSigned(trYi, 1)}億）`;
+  } else if (pvStk >= 3 && pv5Yi >= 2.0) {
+    inflowTag = "📅 連日價量吸金"; inflowCls = "b-purple"; isConsecIn = true;
+    inflowNote = `連續 ${pvStk} 日收紅量價淨流入，近5日累計 +${fmtNum(pv5Yi, 1)}億`;
+  } else if (iYi >= 0.3 && iRatio >= 12.0) {
+    inflowTag = "🏦 法人鎖籌吸納"; inflowCls = "b-cyan";
+    inflowNote = `法人買超佔當日成交 ${fmtNum(iRatio, 1)}%（+${fmtNum(iYi, 1)}億），籌碼高度集中`;
+  } else if (pvYi >= 3.0 && iYi <= -1.0) {
+    inflowTag = "⚠️ 拉價法人調節"; inflowCls = "b-amber";
+    inflowNote = `量價湧入 +${fmtNum(pvYi, 1)}億但法人賣超 ${fmtSigned(iYi, 1, "億")}，慎防隔日沖倒貨`;
+  }
+
+  const hasInflow = Boolean((iYi >= 0.3 || il > 100) || (pvYi >= 1.5 && il >= 0) || inflowScore >= 45);
+  return { s, tYi, pvYi, pv5Yi, pvStk, iYi, fYi, trYi, iRatio, iStk, inflowScore, inflowTag, inflowCls, inflowNote, isDualIn, isConsecIn, hasInflow };
+}
+
+function computeLiveStockInflowAnalysis() {
+  const pool = allStocks.filter(s => s.i !== "ETF" && Number(s.v || 0) >= 300);
+  const rows = [];
+  pool.forEach(s => {
+    const fl = evalStockInflow(s);
+    if (fl.pvYi > 0 || fl.iYi > 0.3 || fl.pvStk >= 2) rows.push(fl);
+  });
+
+  const top25 = rows.slice().sort((a, b) => (b.inflowScore - a.inflowScore) || (b.iYi - a.iYi) || (b.pvYi - a.pvYi)).slice(0, 25);
+  const top25Codes = new Set(top25.map(x => x.s.c));
+  const byInsti = rows.filter(x => x.iYi > 0).sort((a, b) => b.iYi - a.iYi).slice(0, 15);
+  const byConsec = rows.filter(x => x.pvStk >= 2 || x.iStk >= 2).sort((a, b) => (Math.max(b.pvStk, b.iStk) - Math.max(a.pvStk, a.iStk)) || (b.pv5Yi - a.pv5Yi) || (b.iYi - a.iYi)).slice(0, 15);
+  const byRatio = rows.filter(x => x.iYi >= 0.4 && x.tYi >= 1.0).sort((a, b) => (b.iRatio - a.iRatio) || (b.iYi - a.iYi)).slice(0, 15);
+
+  const top20 = top25.slice(0, 20);
+  return {
+    syncedAt: lastLiveTick ? ("🟢 盤中即時 " + lastLiveTick) : ("📅 盤後同步 " + (appMeta.taiex ? appMeta.taiex.date : "")),
+    summary: {
+      qualifiedCnt: rows.length,
+      dualInflowCnt: rows.filter(x => x.isDualIn).length,
+      consecInflowCnt: rows.filter(x => x.pvStk >= 3 || x.iStk >= 3).length,
+      top20TurnYi: +top20.reduce((a, x) => a + x.tYi, 0).toFixed(1),
+      top20InstiYi: +top20.reduce((a, x) => a + x.iYi, 0).toFixed(1),
+      top20Pv5Yi: +top20.reduce((a, x) => a + x.pv5Yi, 0).toFixed(1)
+    },
+    top25, top25Codes, byInsti, byConsec, byRatio
+  };
+}
+
+// ==================== V21.9.3 THREE-BLADE FRESH 240MA BREAKOUT ENGINE ====================
+function evalBlade240Breakout(s) {
+  const p = Number(s.p || 0);
+  const ch = Number(s.ch || 0);
+  const vr = Number(s.vr || 1.0);
+  const il = Number(s.il || 0);
+  const bx = (s.b240x && typeof s.b240x === "object") ? s.b240x : null;
+  const m60 = getStockMa240_60(s);
+  const hasReal60 = Boolean(m60.m240 && m60.m240 > 0);
+  const isTrio = Boolean((s.bd === 1) || (s.b && s.b.indexOf("三刀多頭") >= 0));
+  const m20_60 = Array.isArray(s.bm) && s.bm[0] > 0 ? Number(s.bm[0]) : 0;
+  const m60_60 = Array.isArray(s.bm) && s.bm[1] > 0 ? Number(s.bm[1]) : 0;
+
+  let st = 0, ago = null, m240 = 0, b240 = 0, isProxy = false;
+
+  if (bx && Number(bx.st || 0) > 0) {
+    m240 = Number(bx.m240 || m60.m240 || 0);
+    b240 = m240 > 0 ? +(((p / m240) - 1) * 100).toFixed(2) : Number(bx.b240 || 0);
+    ago = bx.ago || null;
+    isProxy = Boolean(bx.px);
+    // 盤中即時價若跌破 240MA 自動降級為觀察或取消
+    if (b240 >= 0 && b240 <= 7.5) {
+      st = isTrio ? 3 : Math.max(2, Number(bx.st));
+    } else if (b240 >= -2.5 && b240 < 0 && ch > -1.0) {
+      st = 1;
+    }
+  } else if (hasReal60) {
+    m240 = Number(m60.m240);
+    b240 = +(((p / m240) - 1) * 100).toFixed(2);
+    const prevP = (1 + ch / 100) > 0 ? p / (1 + ch / 100) : p;
+    const crossedToday = (prevP < m240 * 1.005 && p >= m240);
+    if (isTrio && b240 >= 0 && b240 <= 7.0) {
+      st = 3; ago = crossedToday ? 1 : null;
+    } else if ((crossedToday || (b240 >= 0 && b240 <= 3.8 && ch > 0.5)) && (m20_60 <= 0 || p >= m20_60)) {
+      st = 2; ago = crossedToday ? 1 : null;
+    } else if (b240 >= -2.5 && b240 < 0 && (m20_60 <= 0 || p >= m20_60) && ch > 0) {
+      st = 1;
+    }
+  } else if (s.m20 && s.m20 > 0) {
+    // 若尚無 60分K 掃描值，僅對具站月線且剛起漲之基準資料做輕量近似
+    const ref240 = s.m20;
+    const bRef = +(((p / ref240) - 1) * 100).toFixed(2);
+    const prevP = (1 + ch / 100) > 0 ? p / (1 + ch / 100) : p;
+    if (s.z && prevP <= ref240 * 1.01 && p > ref240 && bRef <= 4.0 && ch >= 1.5) {
+      st = 2; m240 = ref240; b240 = bRef; isProxy = true; ago = 1;
+    }
+  }
+
+  if (st === 0) return { active: false, st: 0 };
+
+  const fl = evalStockInflow(s);
+  const hasInflow = fl.hasInflow;
+  const stageLbl = st === 3 ? "⚔️ 三刀多頭・剛破240MA" : (st === 2 ? (isProxy ? "⚡ 剛破等效240MA・蓄勢" : "⚡ 剛破60K 240MA・蓄勢") : "🔍 貼近240MA・待突破");
+  const stageCls = st === 3 ? "b-up" : (st === 2 ? "b-purple" : "b-cyan");
+  const agoTxt = (ago && !isProxy) ? `近 ${ago} 根60K剛破` : ((ago && isProxy) ? `近 ${ago} 日剛破(等效)` : (st === 3 ? "低乖離三刀初成" : "逼近240MA壓力"));
+
+  let brkScore =
+    (st === 3 ? 40 : (st === 2 ? 28 : 16)) +
+    (!isProxy ? 12 : 4) +
+    (hasInflow ? 14 : 0) +
+    (s.fl > 0 && s.tl > 0 ? 8 : (il > 0 ? 4 : 0)) +
+    Math.min(Math.max(vr - 0.8, 0), 3.0) * 4.5 +
+    (b240 >= 0 && b240 <= 3.5 ? 8 : (b240 <= 6.0 ? 4 : 0)) +
+    (s.z ? 6 : 0);
+  brkScore = +Math.max(0, Math.min(100, brkScore)).toFixed(1);
+
+  let buyLow = (st >= 2 && m240 > 0) ? +Math.max(m240, p * 0.985).toFixed(2) : +(p * 0.985).toFixed(2);
+  const buyHigh = +(p * 1.015).toFixed(2);
+  if (buyLow > buyHigh) buyLow = +(p * 0.985).toFixed(2);
+
+  const reasons = [];
+  if (st === 3) reasons.push("60分K 20>60>240MA 三刀多頭翻揚");
+  else if (st === 2) reasons.push(`剛由下往上突破240MA (${fmtNum(m240, 2)})`);
+  else reasons.push(`距240MA僅 ${fmtSigned(b240, 2, "%")} 蓄勢挑戰`);
+  if (hasInflow) reasons.push(`資金流入確認(法人${fmtSigned(fl.iYi, 1, "億")}/量價${fmtSigned(fl.pvYi, 1, "億")})`);
+  if (vr >= 1.3) reasons.push(`帶量突破(${fmtNum(vr, 2)}x)`);
+  if (s.z) reasons.push("朱家泓日K同步多頭");
+
+  return {
+    active: true, s, st, ago, agoTxt, m240, b240, m20_60, m60_60, isProxy,
+    stageLbl, stageCls, hasInflow, fl, brkScore, buyLow, buyHigh, reasons
+  };
+}
+
+function computeLiveBlade240Analysis() {
+  const list = [];
+  allStocks.forEach(s => {
+    if (s.i === "ETF" || Number(s.v || 0) < 300) return;
+    const r = evalBlade240Breakout(s);
+    if (r.active) list.push(r);
+  });
+  list.sort((a, b) => ((b.hasInflow ? 1 : 0) - (a.hasInflow ? 1 : 0)) || (b.st - a.st) || (b.brkScore - a.brkScore) || (b.s.s - a.s.s));
+
+  const freshList = list.filter(x => x.st >= 2);
+  const trioList = list.filter(x => x.st === 3);
+  const crossList = list.filter(x => x.st === 2);
+  const inflowList = list.filter(x => x.st >= 2 && x.hasInflow);
+  const nearList = list.filter(x => x.st === 1);
+  const freshCodes = new Set(freshList.map(x => x.s.c));
+
+  return {
+    syncedAt: lastLiveTick ? ("🟢 盤中即時 " + lastLiveTick) : ("📅 盤後同步 " + (appMeta.taiex ? appMeta.taiex.date : "")),
+    summary: {
+      total: freshList.length,
+      trioFreshCnt: trioList.length,
+      justCrossCnt: crossList.length,
+      inflowDual240Cnt: inflowList.length,
+      nearWatchCnt: nearList.length
+    },
+    all: freshList,
+    trio: trioList,
+    cross: crossList,
+    inflow: inflowList,
+    near: nearList,
+    freshCodes
+  };
+}
+
+function jumpToStockInflow(mode = "all") {
+  activeStockInflowMode = mode;
+  switchTab("sectors");
+  setTimeout(() => {
+    const el = document.getElementById("stockInflowCard");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 90);
+}
+
+function jumpToBlade240(mode = "all") {
+  activeBlade240Mode = mode;
+  switchTab("top10");
+  setTimeout(() => {
+    const el = document.getElementById("blade240Card");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 90);
+}
+
+function renderStockInflowSection() {
+  const si = computeLiveStockInflowAnalysis();
+  const sm = si.summary;
+
+  const scrChip = document.getElementById("scrStockInflowChip");
+  if (scrChip) scrChip.textContent = `💸 個股資金流入 (${si.top25.length})`;
+
+  // 1. Overview compact TOP5 preview
+  const ovBadge = document.getElementById("ovStockInflowBadge");
+  const ovBox = document.getElementById("ovStockInflowPreview");
+  if (ovBadge) ovBadge.textContent = `雙金流入 ${sm.dualInflowCnt} 檔｜Top20法人 ${fmtSigned(sm.top20InstiYi, 1, "億")}`;
+  if (ovBox) {
+    ovBox.innerHTML = si.top25.length ? `
+      <table>
+        <thead><tr><th class="l">個股</th><th class="l">定性</th><th>現價/漲跌</th><th>量價淨流</th><th>法人(億)</th><th class="c">連流</th></tr></thead>
+        <tbody>${si.top25.slice(0, 5).map(x => `
+          <tr class="clickable" onclick="openStockChart('${x.s.c}')">
+            <td class="l"><strong>${x.s.c}</strong> ${x.s.n} <span class="muted" style="font-size:10px;">${x.s.i}</span></td>
+            <td class="l"><span class="badge ${x.inflowCls}" style="font-size:9.5px;">${x.inflowTag}</span></td>
+            <td class="${chgCls(x.s.ch)}"><strong>${fmtNum(x.s.p)}</strong> <span style="font-size:10px;">(${fmtSigned(x.s.ch, 1, "%")})</span></td>
+            <td class="${chgCls(x.pvYi)}"><strong>${fmtSigned(x.pvYi, 1, "億")}</strong></td>
+            <td class="${chgCls(x.iYi)}"><strong>${fmtSigned(x.iYi, 1, "億")}</strong></td>
+            <td class="c">${x.pvStk >= 2 ? `<span class="badge b-up">連${x.pvStk}日</span>` : (x.iStk >= 2 ? `<span class="badge b-cyan">法連${x.iStk}</span>` : "—")}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>` : '<div class="muted" style="padding:10px;font-size:12px;">目前尚無明顯資金流入個股。</div>';
+  }
+
+  // 2. Flagship Stock Inflow Card in TAB 2 (Sectors)
+  const metaBadge = document.getElementById("stockInflowMetaBadge");
+  const sumEl = document.getElementById("stockInflowSummary");
+  const noteEl = document.getElementById("stockInflowNote");
+  const bodyEl = document.getElementById("stockInflowBody");
+  if (!bodyEl) return;
+
+  document.querySelectorAll("#stockInflowTabs .fchip").forEach(b => b.classList.toggle("active", b.dataset.simode === activeStockInflowMode));
+  if (metaBadge) metaBadge.textContent = `${si.syncedAt}｜入選 ${sm.qualifiedCnt} 檔`;
+
+  if (sumEl) {
+    sumEl.innerHTML = [
+      `<div class="sec-sum-cell"><div class="muted">🔥 價量×法人雙流入</div><div style="font-size:14px;font-weight:900;" class="up">${sm.dualInflowCnt} 檔</div><div class="muted" style="font-size:10px;">真金白銀同步推進</div></div>`,
+      `<div class="sec-sum-cell"><div class="muted">🏦 Top20 法人淨買超</div><div style="font-size:14px;font-weight:900;" class="${chgCls(sm.top20InstiYi)}">${fmtSigned(sm.top20InstiYi, 1, " 億")}</div><div class="muted" style="font-size:10px;">Top20 總成交 ${fmtNum(sm.top20TurnYi, 0)} 億</div></div>`,
+      `<div class="sec-sum-cell"><div class="muted">📅 連 3 日以上流入</div><div style="font-size:14px;font-weight:900;color:#d8b4fe;">${sm.consecInflowCnt} 檔</div><div class="muted" style="font-size:10px;">波段資金持續進駐</div></div>`,
+      `<div class="sec-sum-cell"><div class="muted">📈 Top20 近5日淨流</div><div style="font-size:14px;font-weight:900;" class="${chgCls(sm.top20Pv5Yi)}">${fmtSigned(sm.top20Pv5Yi, 1, " 億")}</div><div class="muted" style="font-size:10px;">近 5 個交易日累計</div></div>`
+    ].join("");
+  }
+
+  let rows = si.top25.slice(0, 20);
+  let desc = "綜合當日量價淨資金流(億)、三大法人買超金額(億)、近5日累計淨流與連續流入天數，找出全市場真正獲得資金持續進駐的個股。";
+  if (activeStockInflowMode === "insti") {
+    rows = si.byInsti;
+    desc = "依三大法人今日估計買超金額（億元）由高至低排行，直擊外資與投信真金白銀掃貨焦點。";
+  } else if (activeStockInflowMode === "consec") {
+    rows = si.byConsec;
+    desc = "篩選連續 ≥ 2 個交易日量價淨流入或法人連買之個股，追蹤波段資金延續性。";
+  } else if (activeStockInflowMode === "ratio") {
+    rows = si.byRatio;
+    desc = "依『法人買超金額 ÷ 當日成交額 (%)』排行（限成交 ≥ 1 億），找出法人高佔比鎖籌吸納之中大型強勢股。";
+  }
+  if (noteEl) noteEl.textContent = "📌 " + desc;
+
+  if (!rows.length) {
+    bodyEl.innerHTML = '<tr><td colspan="12" class="c muted" style="padding:16px;">目前此頁籤尚無符合條件之資金流入個股。</td></tr>';
+    return;
+  }
+
+  bodyEl.innerHTML = rows.map((x, idx) => {
+    const s = x.s;
+    const ds = evalDualSignal(s);
+    const b240 = evalBlade240Breakout(s);
+    const sigHtml = (b240.active && b240.st >= 2 ? `<span class="badge ${b240.stageCls}" style="font-size:9.5px;">⚔️剛破240MA</span> ` : "") + `<span class="badge ${ds.cls}" style="font-size:9.5px;">${ds.label}</span>`;
+    const stkHtml = `${x.pvStk > 0 ? `<span class="up">價連${x.pvStk}日</span>` : `<span class="muted">價${x.pvStk}日</span>`}` + (x.iStk >= 2 ? ` / <span class="cyan">法連${x.iStk}日</span>` : "");
+    return `<tr class="clickable" onclick="openStockChart('${s.c}')">
+      <td class="c">${idx + 1}</td>
+      <td class="l"><strong>${s.c}</strong> ${s.n} <span class="badge ${scoreTier(s.s).cls}" style="font-size:9.5px;">${s.s}</span><div class="muted" style="font-size:9.5px;">${s.i}｜RS ${s.rs}</div></td>
+      <td class="l"><span class="badge ${x.inflowCls}" style="font-size:10px;">${x.inflowTag}</span><div class="muted" style="font-size:9.5px;">吸金分 ${x.inflowScore}</div></td>
+      <td class="${chgCls(s.ch)}"><strong>${fmtNum(s.p)}</strong><div style="font-size:10px;">${fmtSigned(s.ch, 2, "%")}</div></td>
+      <td class="${chgCls(x.pvYi)}"><strong>${fmtSigned(x.pvYi, 1, "億")}</strong><div class="muted" style="font-size:9.5px;">總成交 ${fmtNum(x.tYi, 1)}億</div></td>
+      <td><strong class="${chgCls(x.pv5Yi)}">${fmtSigned(x.pv5Yi, 1, "億")}</strong><div style="font-size:9.5px;">${stkHtml}</div></td>
+      <td class="${chgCls(x.iYi)}"><strong>${fmtSigned(x.iYi, 2, "億")}</strong><div class="muted" style="font-size:9.5px;">${fmtSigned(s.il, 0)}張</div></td>
+      <td class="c ${x.iRatio >= 12 ? 'cyan' : ''}"><strong>${fmtSigned(x.iRatio, 1, "%")}</strong></td>
+      <td style="font-size:11px;"><span class="${chgCls(s.fl)}">${fmtSigned(s.fl, 0)}</span> / <span class="${chgCls(s.tl)}">${fmtSigned(s.tl, 0)}</span></td>
+      <td class="c">${sigHtml}</td>
+      <td class="down"><strong>${fmtNum(s.sl)}</strong></td>
+      <td class="l muted" style="font-size:10.5px;max-width:220px;white-space:normal;">${x.inflowNote}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderBlade240Section() {
+  const b240 = computeLiveBlade240Analysis();
+  const sm = b240.summary;
+
+  const scrChip = document.getElementById("scrFresh240Chip");
+  if (scrChip) scrChip.textContent = `⚔️ 剛破240MA (${sm.total})`;
+
+  // 1. Overview Top Alert Banner (when high-conviction 吸金×三刀流剛突破240MA hits exist)
+  const topBanner = document.getElementById("blade240AlertBanner");
+  if (topBanner) {
+    if (b240.inflow.length) {
+      topBanner.style.display = "flex";
+      const top3Txt = b240.inflow.slice(0, 3).map(x =>
+        `<strong style="cursor:pointer;text-decoration:underline;" onclick="openStockChart('${x.s.c}','60m')">${x.s.c} ${x.s.n}</strong>（60K 240MA ${fmtNum(x.m240, 1)} / 乖離${fmtSigned(x.b240, 1, "%")}・法人${fmtSigned(x.fl.iYi, 1, "億")}）`
+      ).join("、");
+      topBanner.innerHTML = `<div style="font-size:18px;">⚔️</div><div><strong style="color:#7dd3fc;">吸金 × 三刀流剛突破 240MA 起漲提醒（共 ${sm.inflowDual240Cnt} 檔共振｜全部剛破 ${sm.total} 檔）</strong>：${top3Txt} <button class="btn btn-sm" style="margin-left:5px;padding:2px 7px;" onclick="jumpToBlade240('inflow')">檢視起漲清單 →</button></div>`;
+    } else {
+      topBanner.style.display = "none";
+    }
+  }
+
+  // 2. Overview compact TOP5 preview
+  const ovBadge = document.getElementById("ovBlade240Badge");
+  const ovBox = document.getElementById("ovBlade240Preview");
+  if (ovBadge) ovBadge.textContent = `剛破 ${sm.total} 檔｜吸金共振 ${sm.inflowDual240Cnt} 檔`;
+  if (ovBox) {
+    const preRows = b240.all.length ? b240.all.slice(0, 5) : b240.near.slice(0, 5);
+    ovBox.innerHTML = preRows.length ? `
+      <table>
+        <thead><tr><th class="l">個股(點開60K)</th><th class="l">突破階段</th><th>現價/漲跌</th><th>240MA(乖離)</th><th>法人(億)</th></tr></thead>
+        <tbody>${preRows.map(x => `
+          <tr class="clickable" onclick="openStockChart('${x.s.c}','60m')">
+            <td class="l"><strong>${x.s.c}</strong> ${x.s.n} <span class="muted" style="font-size:10px;">${x.agoTxt}</span></td>
+            <td class="l"><span class="badge ${x.stageCls}" style="font-size:9.5px;">${x.stageLbl}</span></td>
+            <td class="${chgCls(x.s.ch)}"><strong>${fmtNum(x.s.p)}</strong> <span style="font-size:10px;">(${fmtSigned(x.s.ch, 1, "%")})</span></td>
+            <td><strong>${fmtNum(x.m240, 1)}</strong> <span class="${chgCls(x.b240)}" style="font-size:10px;">(${fmtSigned(x.b240, 1, "%")})</span></td>
+            <td class="${chgCls(x.fl.iYi)}">${fmtSigned(x.fl.iYi, 1, "億")}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>` : '<div class="muted" style="padding:10px;font-size:12px;">目前尚無剛突破 60分K 240MA 個股，請待盤後 Actions 完整 60分K 掃描更新。</div>';
+  }
+
+  // 3. Flagship Card inside TAB 3 (TOP10 & Radar)
+  const metaBadge = document.getElementById("blade240MetaBadge");
+  const sumEl = document.getElementById("blade240Summary");
+  const noteEl = document.getElementById("blade240Note");
+  const bodyEl = document.getElementById("blade240Body");
+  if (!bodyEl) return;
+
+  const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+  setTxt("b240TabAll", `💎 全部剛破240MA (${sm.total})`);
+  setTxt("b240TabTrio", `⚔️ 三刀多頭初成 (${sm.trioFreshCnt})`);
+  setTxt("b240TabCross", `⚡ 剛破240MA蓄勢 (${sm.justCrossCnt})`);
+  setTxt("b240TabInflow", `💰 吸金×剛破240MA (${sm.inflowDual240Cnt})`);
+  setTxt("b240TabNear", `🔍 貼近240MA待破 (${sm.nearWatchCnt})`);
+
+  document.querySelectorAll("#blade240Tabs .fchip").forEach(b => b.classList.toggle("active", b.dataset.bmode === activeBlade240Mode));
+  if (metaBadge) metaBadge.textContent = `${b240.syncedAt}｜剛破 ${sm.total} 檔`;
+
+  if (sumEl) {
+    sumEl.innerHTML = [
+      `<div class="sec-sum-cell"><div class="muted">⚔️ 三刀多頭初成</div><div style="font-size:14px;font-weight:900;" class="up">${sm.trioFreshCnt} 檔</div><div class="muted" style="font-size:10px;">60K 20>60>240MA 剛翻多</div></div>`,
+      `<div class="sec-sum-cell"><div class="muted">⚡ 剛站上 240MA 蓄勢</div><div style="font-size:14px;font-weight:900;color:#d8b4fe;">${sm.justCrossCnt} 檔</div><div class="muted" style="font-size:10px;">突破生命線起漲第一波</div></div>`,
+      `<div class="sec-sum-cell"><div class="muted">💰 吸金×剛破 240MA</div><div style="font-size:14px;font-weight:900;" class="cyan">${sm.inflowDual240Cnt} 檔</div><div class="muted" style="font-size:10px;">資金流入＋均線突破共振</div></div>`,
+      `<div class="sec-sum-cell"><div class="muted">🔍 貼近 240MA 待突破</div><div style="font-size:14px;font-weight:900;" class="amber">${sm.nearWatchCnt} 檔</div><div class="muted" style="font-size:10px;">距 240MA -2.5%~0% 蓄勢</div></div>`
+    ].join("");
+  }
+
+  let rows = b240.all;
+  let desc = "鎖定 60分K 均線三刀流剛由下往上突破 240MA（大紫生命線）且乖離率在 0%～+7% 黃金起漲區之個股；點擊任一列直接開啟 60分K 圖表檢核！";
+  if (activeBlade240Mode === "trio") {
+    rows = b240.trio;
+    desc = "已正式形成 60分K 三刀多頭排列（收盤 > 20MA > 60MA > 240MA 均線上揚）且剛起漲低乖離標的。";
+  } else if (activeBlade240Mode === "cross") {
+    rows = b240.cross;
+    desc = "近 1～3 交易日剛由下往上突破 60分K 240MA 且站穩短均線，60MA 正上彎準備轉入完整三刀多頭。";
+  } else if (activeBlade240Mode === "inflow") {
+    rows = b240.inflow;
+    desc = "最高勝率交集區：同時符合「三刀流剛突破 240MA」與「個股資金流入（法人買超或帶量收紅）」雙重確認！";
+  } else if (activeBlade240Mode === "near") {
+    rows = b240.near;
+    desc = "預備起漲口袋名單：股價已站上短均線並貼近 60分K 240MA 下緣（-2.5%～0%），留意盤中帶量突破大紫線瞬間。";
+  }
+  if (noteEl) noteEl.textContent = "📌 " + desc;
+
+  if (!rows.length) {
+    bodyEl.innerHTML = '<tr><td colspan="10" class="c muted" style="padding:16px;">目前此條件尚無符合個股，可切換「全部剛破240MA」或「貼近240MA待破」觀察。</td></tr>';
+    return;
+  }
+
+  bodyEl.innerHTML = rows.slice(0, 25).map((x, idx) => {
+    const s = x.s;
+    const trioTxt = Array.isArray(s.bm)
+      ? `${fmtNum(s.bm[0], 1)} / ${fmtNum(s.bm[1], 1)} / <strong style="color:#d8b4fe;">${fmtNum(s.bm[2], 1)}</strong>`
+      : (x.isProxy ? `<span class="muted">日K等效240MA ${fmtNum(x.m240, 1)}</span>` : `<span class="muted">240MA ${fmtNum(x.m240, 1)}</span>`);
+    const infHtml = x.hasInflow
+      ? `<span class="badge b-up" style="font-size:9.5px;">💰吸金確認</span><div class="${chgCls(x.fl.iYi)}" style="font-size:10px;">法人 ${fmtSigned(x.fl.iYi, 1, "億")}</div>`
+      : `<span class="muted" style="font-size:10px;">法人 ${fmtSigned(x.fl.iYi, 1, "億")}</span>`;
+    return `<tr class="clickable" onclick="openStockChart('${s.c}','60m')">
+      <td class="c">${idx + 1}</td>
+      <td class="l"><strong>${s.c}</strong> ${s.n} <span class="badge ${scoreTier(s.s).cls}" style="font-size:9.5px;">${s.s}</span><div class="muted" style="font-size:9.5px;">${s.i}｜RS ${s.rs}</div></td>
+      <td class="l"><span class="badge ${x.stageCls}" style="font-size:10px;">${x.stageLbl}</span><div class="muted" style="font-size:9.5px;">${x.agoTxt}｜起漲分 ${x.brkScore}</div></td>
+      <td class="${chgCls(s.ch)}"><strong>${fmtNum(s.p)}</strong><div style="font-size:10px;">${fmtSigned(s.ch, 2, "%")}</div></td>
+      <td><strong style="color:#d8b4fe;">${fmtNum(x.m240, 2)}</strong><div class="${chgCls(x.b240)}" style="font-size:10px;">乖離 ${fmtSigned(x.b240, 2, "%")}</div></td>
+      <td class="l" style="font-size:11px;">${trioTxt}</td>
+      <td>${infHtml}</td>
+      <td class="c ${s.vr >= 1.4 ? 'amber' : ''}"><strong>${fmtNum(s.vr || 1, 2)}x</strong></td>
+      <td><span class="cyan">${fmtNum(x.buyLow)}~${fmtNum(x.buyHigh)}</span><div class="down" style="font-size:10px;">停損 <strong>${fmtNum(s.sl)}</strong></div></td>
+      <td class="l muted" style="font-size:10.5px;max-width:220px;white-space:normal;">${x.reasons.join("・")}</td>
+    </tr>`;
+  }).join("");
 }
 
 // ==================== V21.9.2 HOT STOCKS MULTI-DIMENSIONAL ANALYSIS ENGINE ====================
@@ -3946,6 +4466,7 @@ function renderSectorFlowDeep() {
 
   // V21.9.1 資金連續流入 × 雙流分析 ＆ 股價反轉買入提醒
   renderInflowDualAnalysis(sa);
+  renderStockInflowSection();
 
   // 切換方向頁籤狀態
   document.querySelectorAll("#secDirTabs .fchip").forEach(b => b.classList.toggle("active", b.dataset.sdir === activeSecDir));
@@ -4034,6 +4555,7 @@ function renderSectorFlowDeep() {
 
 function renderTop10AndFlows() {
   renderHotStocksSection();
+  renderBlade240Section();
   document.getElementById("top3Cards").innerHTML = (appMeta.top3 || []).map((t, i) => {
     const s = stockMap[t.code] || allStocks[i];
     if (!s) return "";
@@ -4408,6 +4930,41 @@ function renderDiagCard(s) {
         ${rv.active ? `<div style="font-size:11px;margin-bottom:3px;"><span class="muted">建議買進區：</span><strong class="cyan">${fmtNum(rv.buyLow)}～${fmtNum(rv.buyHigh)}</strong>｜<span class="muted">3%停損：</span><strong class="down">${fmtNum(rv.stopPx)}</strong></div>` : ""}
         <div class="muted" style="font-size:10.5px;line-height:1.45;">${reasonLine}</div>
       </div>`;
+    })()}
+
+    ${(() => {
+      const fl = evalStockInflow(s);
+      const b240 = evalBlade240Breakout(s);
+      const b240Html = b240.active
+        ? `<div class="b240-diag-box ${b240.st >= 2 ? 'fresh' : ''}">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:6px;">
+              <span style="font-weight:800;">⚔️ 三刀流 240MA 突破診斷</span>
+              <span class="badge ${b240.stageCls}">${b240.stageLbl}</span>
+            </div>
+            <div style="font-size:11px;margin-bottom:2px;">
+              <span class="muted">240MA：</span><strong style="color:#d8b4fe;">${fmtNum(b240.m240, 2)}</strong>（乖離 <strong class="${chgCls(b240.b240)}">${fmtSigned(b240.b240, 2, "%")}</strong>）｜<span class="cyan">${b240.agoTxt}</span>
+            </div>
+            <div style="font-size:11px;margin-bottom:2px;">
+              <span class="muted">起漲買區：</span><strong class="cyan">${fmtNum(b240.buyLow)}～${fmtNum(b240.buyHigh)}</strong>｜<span class="muted">吸金共振：</span><strong>${b240.hasInflow ? "✅ 已確認" : "觀察中"}</strong>
+            </div>
+            <div class="muted" style="font-size:10.5px;">${b240.reasons.join("・")}</div>
+          </div>`
+        : "";
+      return `
+        <div class="flow-diag-box ${fl.isDualIn ? 'hot' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:6px;">
+            <span style="font-weight:800;">💸 個股資金流入診斷</span>
+            <span class="badge ${fl.inflowCls}">${fl.inflowTag} (${fl.inflowScore}分)</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:11px;margin-bottom:3px;">
+            <div>量價淨流：<strong class="${chgCls(fl.pvYi)}">${fmtSigned(fl.pvYi, 1, "億")}</strong> <span class="muted">(額${fmtNum(fl.tYi, 1)}億)</span></div>
+            <div>法人淨額：<strong class="${chgCls(fl.iYi)}">${fmtSigned(fl.iYi, 2, "億")}</strong> <span class="muted">(佔${fmtNum(fl.iRatio, 0)}%)</span></div>
+            <div>近5日淨流：<strong class="${chgCls(fl.pv5Yi)}">${fmtSigned(fl.pv5Yi, 1, "億")}</strong></div>
+            <div>連續流入：<strong>${fl.pvStk > 0 ? "價連" + fl.pvStk + "日" : "價" + fl.pvStk + "日"}${fl.iStk >= 2 ? " / 法連" + fl.iStk + "日" : ""}</strong></div>
+          </div>
+          <div class="muted" style="font-size:10.5px;">${fl.inflowNote}</div>
+        </div>
+        ${b240Html}`;
     })()}
 
     ${(() => {
@@ -4897,6 +5454,14 @@ function getFilteredStocks() {
     if (scrFilter === "hot_stock") {
       const _hs = computeLiveHotStocksAnalysis();
       if (!_hs.top20Codes.has(s.c)) return false;
+    }
+    if (scrFilter === "stock_inflow") {
+      const _si = computeLiveStockInflowAnalysis();
+      if (!_si.top25Codes.has(s.c)) return false;
+    }
+    if (scrFilter === "fresh_240") {
+      const _b240 = evalBlade240Breakout(s);
+      if (!(_b240.active && _b240.st >= 2)) return false;
     }
     if (scrFilter === "dual" && !isDual) return false;
     if (scrFilter === "lowbias" && !(isDual && bias <= 5.0)) return false;
@@ -5432,7 +5997,11 @@ document.getElementById("btnCopySummary").addEventListener("click", () => {
   const trevC = computeLiveMarketTrendReversal(rg);
   const hsC = computeLiveHotStocksAnalysis();
   const hotTop3 = hsC.top20.slice(0, 3).map(x => `${x.s.c}${x.s.n}(${fmtNum(x.tYi,0)}億/${fmtSigned(x.s.ch,1,"%")}·${x.hotTag})`).join("、");
-  const rwLine = `廣度與站上20MA：漲 ${sb.up}/跌 ${sb.down}/漲停 ${sb.limitUp}｜站上20MA ${sb.above20ma}% (${sb.modeLabel})\n大盤趨勢反轉：${trevC.label}（空翻多${trevC.bullScore}分／多翻空${trevC.bearScore}分）\n轉折抄底三燈號：${rw.passedCount}/3（${rw.checks.map((ck, i) => `${ck.ok ? "✅" : "⬜"}燈${i+1}`).join(" ")}｜${rw.syncStamp}）\n版塊流向：流入 ${inTop || "—"}｜流出 ${outTop || "—"}\n🔥 熱門股Top3(佔成交${hsC.summary.top20Share}%)：${hotTop3 || "—"}`;
+  const siC = computeLiveStockInflowAnalysis();
+  const siTop3 = siC.top25.slice(0, 3).map(x => `${x.s.c}${x.s.n}(法人${fmtSigned(x.iYi,1,"億")}/量價${fmtSigned(x.pvYi,1,"億")})`).join("、");
+  const b240C = computeLiveBlade240Analysis();
+  const b240Top3 = b240C.all.slice(0, 3).map(x => `${x.s.c}${x.s.n}(240MA:${fmtNum(x.m240,1)}/${fmtSigned(x.b240,1,"%")})`).join("、");
+  const rwLine = `廣度與站上20MA：漲 ${sb.up}/跌 ${sb.down}/漲停 ${sb.limitUp}｜站上20MA ${sb.above20ma}% (${sb.modeLabel})\n大盤趨勢反轉：${trevC.label}（空翻多${trevC.bullScore}分／多翻空${trevC.bearScore}分）\n轉折抄底三燈號：${rw.passedCount}/3（${rw.checks.map((ck, i) => `${ck.ok ? "✅" : "⬜"}燈${i+1}`).join(" ")}｜${rw.syncStamp}）\n版塊流向：流入 ${inTop || "—"}｜流出 ${outTop || "—"}\n🔥 熱門股Top3(佔成交${hsC.summary.top20Share}%)：${hotTop3 || "—"}\n💸 個股資金流入Top3：${siTop3 || "—"}\n⚔️ 三刀流剛破240MA(${b240C.summary.inflowDual240Cnt}檔吸金共振)：${b240Top3 || "—"}`;
   const k60Line = (m.taiex && m.taiex.k60m) ? `\n加權 60分K MA240：${fmtNum(m.taiex.k60m.m240, 1)} (${fmtSigned(m.taiex.k60m.b240, 2, "%")})` : "";
   const t3 = (m.top3 || []).map((t, i) => { const s = stockMap[t.code]; return s ? `${i+1}. ${s.c} ${s.n}｜V21 ${s.s}｜現價 ${s.p}｜停損 ${s.sl}｜法人 ${fmtSigned(s.il,0)}張` : ""; }).join("\n");
   const revTop3 = allStocks.filter(x => x.i !== "ETF").map(x => ({ s: x, rv: evalReversalBuy(x) })).filter(x => x.rv.active).sort((a, b) => (b.rv.lv - a.rv.lv) || (b.rv.sc - a.rv.sc)).slice(0, 3).map((x, i) => `${i+1}. ${x.s.c} ${x.s.n}｜${x.rv.tag}(${x.rv.sc}分)｜買區 ${fmtNum(x.rv.buyLow)}~${fmtNum(x.rv.buyHigh)}｜停損 ${fmtNum(x.rv.stopPx)}`).join("\n");
@@ -5464,6 +6033,18 @@ document.getElementById("hotStockTabs").addEventListener("click", e => {
   if (!b || !b.dataset.hmode) return;
   activeHotMode = b.dataset.hmode;
   renderHotStocksSection();
+});
+document.getElementById("stockInflowTabs").addEventListener("click", e => {
+  const b = e.target.closest(".fchip");
+  if (!b || !b.dataset.simode) return;
+  activeStockInflowMode = b.dataset.simode;
+  renderStockInflowSection();
+});
+document.getElementById("blade240Tabs").addEventListener("click", e => {
+  const b = e.target.closest(".fchip");
+  if (!b || !b.dataset.bmode) return;
+  activeBlade240Mode = b.dataset.bmode;
+  renderBlade240Section();
 });
 
 document.getElementById("btnClearStorage").addEventListener("click", async () => {
