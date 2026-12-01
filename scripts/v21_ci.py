@@ -688,6 +688,12 @@ def build_push_digest(meta_out, stocks_list=None):
             v21 = st.get("s", st.get("v21", ""))
             t3_str.append(f"{i}.{c}{t.get('name','')} 現{px}/V21:{v21}/停損{sl}")
         lines.append("🏆 突破TOP3：" + "｜".join(t3_str))
+    # 資金連入 × 股價反轉買入提醒
+    rev_hits = [s for s in (stocks_list or []) if isinstance(s.get("rv"), dict) and s["rv"].get("lv") == 2]
+    rev_hits.sort(key=lambda x: (1 if x["rv"].get("inflow") else 0, x["rv"].get("sc", 0), x.get("s", 0)), reverse=True)
+    if rev_hits:
+        rv_str = "｜".join(f"{x.get('c')}{x.get('n')} 現{x.get('p')}/停損{x.get('sl')}({x['rv'].get('sc')}分)" for x in rev_hits[:3])
+        lines.append(f"🔄 股價反轉買入提醒({len(rev_hits)}檔)：{rv_str}")
     return "\n".join(lines)
 
 
@@ -1176,6 +1182,7 @@ def stds(vals):
 def calc_tech(rows, tx_ret):
     if len(rows) < 65:
         return None
+    op = [r[1] for r in rows]
     hi = [r[2] for r in rows]
     lo = [r[3] for r in rows]
     cl = [r[4] for r in rows]
@@ -1212,7 +1219,9 @@ def calc_tech(rows, tx_ret):
     macd_sc = (1.5 if (dif[-1] > 0 and dea[-1] > 0) else 0.0) + (1.5 if hist[-1] > 0 else 0.0) + (1.0 if hist[-1] > hist[-2] else 0.0)
 
     kv, dv = 50.0, 50.0
+    kv_prev, dv_prev = 50.0, 50.0
     for idx in range(max(8, len(cl) - 30), len(cl)):
+        kv_prev, dv_prev = kv, dv
         l9, h9 = min(lo[idx - 8:idx + 1]), max(hi[idx - 8:idx + 1])
         rsv = ((cl[idx] - l9) / (h9 - l9) * 100.0) if h9 > l9 else 50.0
         kv = (2 / 3) * kv + (1 / 3) * rsv
@@ -1283,6 +1292,50 @@ def calc_tech(rows, tx_ret):
     rr = round((t1 - c) / max(c - sl, 0.01), 2)
     r_sc = 3.8 if (avol <= 45 and abs(mdd) <= 30 and rr >= 2.5) else (2.8 if (avol <= 60 and rr >= 2.0) else (1.2 if (avol > 75 or abs(mdd) > 45) else 2.0))
 
+    # V21.9.1 真實日K多日「股價反轉買入」技術型態偵測（破底翻／站回均線／KD金叉／MACD翻紅）
+    o_today = op[-1] if op[-1] > 0 else pc
+    m5_prev = ma5[-2] if len(ma5) >= 2 and ma5[-2] else m5
+    m20_prev = ma20[-2] if len(ma20) >= 2 and ma20[-2] else m20
+    hi20 = max(hi[-20:])
+    lo5 = min(lo[-5:])
+    pullback_pct = round(((hi20 - lo5) / hi20) * 100.0, 2) if hi20 > 0 else 0.0
+    had_pullback = (pullback_pct >= 4.0) or (pc <= m20_prev * 1.008) or (pc <= m5_prev * 1.005) or (len(cl) >= 3 and cl[-2] < cl[-3])
+    reclaim_ma20 = bool(m20_prev > 0 and pc <= m20_prev * 1.006 and c > m20)
+    reclaim_ma5 = bool(m5_prev > 0 and pc <= m5_prev * 1.005 and c > m5 and c >= o_today)
+    lower_shadow_flip = bool(lo[-1] <= lo[-2] * 1.003 and c > pc and c > o_today)
+    bull_candle = bool(c >= o_today * 0.996 and chg >= 0.8)
+    kd_golden = bool((kv > dv and kv_prev <= dv_prev and kv <= 68) or (kv > dv and kv > kv_prev + 2.0 and kv <= 55))
+    macd_turn = bool(hist[-1] > hist[-2] and ((hist[-1] > 0 >= hist[-2]) or (hist[-2] < 0 and hist[-1] > hist[-2] * 0.72)))
+    vol_expand = bool(vr >= 1.2 or (vo[-2] > 0 and vo[-1] >= vo[-2] * 1.25))
+
+    rev_tech_sc = 0
+    rev_tech_reasons = []
+    if had_pullback and bull_candle and (-6.0 <= bias20 <= 6.5):
+        if reclaim_ma20:
+            rev_tech_sc += 28
+            rev_tech_reasons.append("破底翻站回20MA月線")
+        elif reclaim_ma5:
+            rev_tech_sc += 18
+            rev_tech_reasons.append("帶紅K重返5MA")
+        elif c > m20 and bias20 <= 4.0:
+            rev_tech_sc += 14
+            rev_tech_reasons.append("回測月線支撐轉強")
+        if lower_shadow_flip:
+            rev_tech_sc += 10
+            rev_tech_reasons.append("下影線破底翻紅")
+        if vol_expand:
+            rev_tech_sc += 14
+            rev_tech_reasons.append(f"量能放大({round(vr, 2)}x)")
+        if kd_golden:
+            rev_tech_sc += 12
+            rev_tech_reasons.append(f"KD低檔轉強({round(kv, 0):.0f}/{round(dv, 0):.0f})")
+        if macd_turn:
+            rev_tech_sc += 10
+            rev_tech_reasons.append("MACD柱體翻揚")
+        if gap_t.startswith("向上突破缺口"):
+            rev_tech_sc += 10
+            rev_tech_reasons.append("向上跳空突破")
+
     return {
         "dt": rows[-1][0][:10],
         "price": round(c, 2), "chg": round(chg, 2), "lots": lots, "vr": round(vr, 2),
@@ -1292,7 +1345,8 @@ def calc_tech(rows, tx_ret):
         "bbw": round(bbw, 2), "atr": round(atr, 2), "bb_sc": round(bb_sc, 2), "v_sc": round(v_sc, 2),
         "gap_t": gap_t, "gap_sc": round(gap_sc, 2), "zhu": zhu, "zhu_bear": zhu_bear, "zhu_dir": zhu_dir, "m20sl": round(m20sl, 2), "bias20": bias20, "pat_sc": round(pat_sc, 2),
         "vwap": round(vwap, 2), "avol": round(avol, 1), "mdd": round(mdd, 1),
-        "sl": sl, "t1": t1, "t2": t2, "rr": rr, "r_sc": round(r_sc, 2)
+        "sl": sl, "t1": t1, "t2": t2, "rr": rr, "r_sc": round(r_sc, 2),
+        "rev_tech_sc": rev_tech_sc, "rev_tech_reasons": rev_tech_reasons, "pullback_pct": pullback_pct
     }
 
 
@@ -2300,11 +2354,13 @@ def build_sector_flow_analysis(stocks, daily_cache_mem, ph, trade_dt, ts_now):
                     role = "⚠️ 走弱觀察股"
             enriched.append((rank_sc, {
                 "c": s["code"], "n": s["name"], "m": s["mkt"],
-                "p": s["price"], "ch": s["chg"], "v": s["lots"],
+                "p": s["price"], "ch": s["chg"], "v": s["lots"], "vr": s.get("vr", 1.0),
                 "tYi": t_yi, "il": s["il"], "iYi": i_yi,
                 "fl": s["fl"], "tl": s["tl"], "fYi": f_yi, "trYi": tr_yi,
                 "rs": s["rs_rk"], "s": s["v21"], "sl": s["sl"],
-                "b": s["b60s"], "z": s["zhu"], "role": role,
+                "b": s["b60s"], "z": s["zhu"], "zd": s.get("zhu_dir", 1 if s["zhu"] else 0),
+                "bd": s.get("b60_dir", 1 if s.get("b60") else 0),
+                "rv": s.get("rv"), "role": role,
             }))
         enriched.sort(key=lambda x: x[0], reverse=True)
         return [x[1] for x in enriched[:10]]
@@ -2366,6 +2422,57 @@ def build_sector_flow_analysis(stocks, daily_cache_mem, ph, trade_dt, ts_now):
         flow_score = round(pv_today + insti_yi * 1.6 + achg * 2.5, 2)
 
         today_sec_snapshot[ind] = {"pvYi": pv_today, "iYi": insti_yi, "achg": achg, "tYi": t_yi}
+        # V21.9.1 同步計算本板塊個股「股價反轉買入 (rv)」與「雙流統計」
+        sec_inflow_consec = (price_streak >= 2) or (insti_streak >= 2)
+        dual_bull_cnt = 0
+        dual_bear_cnt = 0
+        rev_buy_cnt = 0
+        for s in members:
+            zd_v = s.get("zhu_dir", 1 if s.get("zhu") else 0)
+            bd_v = s.get("b60_dir", 1 if s.get("b60") else 0)
+            if zd_v == 1 and bd_v == 1:
+                dual_bull_cnt += 1
+            elif zd_v == -1 and bd_v == -1:
+                dual_bear_cnt += 1
+            base_sc = int(s.get("rev_tech_sc") or 0)
+            if base_sc >= 24:
+                reasons = list(s.get("rev_tech_reasons") or [])
+                tot_sc = base_sc
+                if bd_v == 1:
+                    tot_sc += 14
+                    reasons.append("60分K三刀多頭支撐")
+                elif s.get("b240_60") is not None and s.get("b240_60") >= 0:
+                    tot_sc += 7
+                    reasons.append("站上60分K 240MA")
+                if zd_v == 1:
+                    tot_sc += 10
+                    reasons.append("朱家泓日K多頭")
+                if s.get("fl", 0) > 0 and s.get("tl", 0) > 0:
+                    tot_sc += 12
+                    reasons.append("土洋法人同買")
+                elif s.get("il", 0) > 0:
+                    tot_sc += 8
+                    reasons.append(f"法人買超+{int(round(s['il']))}張")
+                if s.get("mc", 0) < 0:
+                    tot_sc += 5
+                    reasons.append("融資減少籌碼沉澱")
+                if sec_inflow_consec:
+                    tot_sc += 12
+                    st_t = f"連{price_streak}日流入" if price_streak >= 2 else f"法人連{insti_streak}日買"
+                    reasons.insert(0, f"板塊{st_t}")
+                tot_sc = min(100, tot_sc)
+                if tot_sc >= 54:
+                    lv = 2 if tot_sc >= 70 else 1
+                    tag = ("🔄 資金連入・反轉買入" if (lv == 2 and sec_inflow_consec) else ("🔄 強勢反轉買入" if lv == 2 else "⚡ 反轉起漲觀察"))
+                    s["rv"] = {
+                        "lv": lv, "sc": tot_sc, "tag": tag,
+                        "inflow": sec_inflow_consec,
+                        "reasons": reasons[:5],
+                        "pb": s.get("pullback_pct", 0.0)
+                    }
+                    if lv == 2:
+                        rev_buy_cnt += 1
+
         all_sectors.append({
             "ind": ind, "cnt": cnt, "upCnt": up_cnt, "downCnt": dn_cnt,
             "achg": achg, "ars": ars, "av21": av21, "abv20Pct": abv20_p,
@@ -2374,6 +2481,7 @@ def build_sector_flow_analysis(stocks, daily_cache_mem, ph, trade_dt, ts_now):
             "il": il_lots, "fl": fl_lots, "tl": tl_lots,
             "priceStreak": price_streak, "prevStreak": prev_streak, "instiStreak": insti_streak,
             "cum5dYi": cum5d_yi, "streak5d": streak5d,
+            "dualBullCnt": dual_bull_cnt, "dualBearCnt": dual_bear_cnt, "revBuyCnt": rev_buy_cnt,
             "flowScore": flow_score, "flowTag": flow_tag,
         })
 
@@ -3160,7 +3268,7 @@ def main():
         "pe": round(r["pe"], 1) if r.get("pe") is not None else None,
         "yoy": round(r["yoy"], 1) if r.get("yoy") is not None else None,
         "z": r["zhu"], "zd": r.get("zhu_dir", 1 if r["zhu"] else 0), "bd": r.get("b60_dir", 1 if r["b60"] else 0), "bsl": r.get("b60_sl", r.get("m20sl", 0.0)), "bb": r.get("b60_bias", r.get("bias20", 0.0)), "b": r["b60s"], "bm": r["bm"], "m240_60": r.get("m240_60"), "b240_60": r.get("b240_60"), "fl": r["fl"], "tl": r["tl"], "il": r["il"],
-        "vw": r["vwap"], "sl": r["sl"], "t1": r["t1"], "t2": r["t2"], "g": r["gap_t"]
+        "vw": r["vwap"], "sl": r["sl"], "t1": r["t1"], "t2": r["t2"], "g": r["gap_t"], **({"rv": r["rv"]} if r.get("rv") else {})
     } for r in sorted_stocks]
 
     with open(os.path.join(DATA_DIR, "v21_latest.json"), "w", encoding="utf-8") as f:
