@@ -1543,11 +1543,20 @@ function evalDualSignal(s) {
 // ==================== V21.9.1 CONSECUTIVE INFLOW x DUAL-STREAM & REVERSAL BUY ENGINE ====================
 let activeInflowDualMode = "all";
 
+let _anaCacheVer = 0;
+let _anaCache = {};
+function invalidateAnalyticsCache() { _anaCacheVer++; _anaCache = {}; }
+function _anaStamp(extra) {
+  return _anaCacheVer + "|" + (allStocks ? allStocks.length : 0) + "|" + (lastLiveTick || "") + "|" + (appMeta && appMeta.generatedAt ? appMeta.generatedAt : "") + "|" + (extra || "");
+}
+
 function getSectorInfoMap() {
+  const k = "secMap|" + _anaStamp(activeSecSort);
+  if (_anaCache[k]) return _anaCache[k];
   const sa = computeLiveSectorAnalysis();
   const map = {};
   (sa.allSectors || []).forEach(sec => { map[sec.ind] = sec; });
-  return { sa, map };
+  return (_anaCache[k] = { sa, map });
 }
 
 function isSectorConsecInflow(sec) {
@@ -1850,6 +1859,7 @@ function toggleFavorite(code, autoSwitchToWatch = false) {
 }
 
 function rebuildIndex() {
+  invalidateAnalyticsCache();
   stockMap = {};
   allStocks.forEach(s => {
     s.c = normCode(s.c);
@@ -2800,6 +2810,8 @@ function evalStockInflow(s) {
 }
 
 function computeLiveStockInflowAnalysis() {
+  const _ck = "si|" + _anaStamp();
+  if (_anaCache[_ck]) return _anaCache[_ck];
   const pool = allStocks.filter(s => s.i !== "ETF" && Number(s.v || 0) >= 300);
   const rows = [];
   pool.forEach(s => {
@@ -2814,7 +2826,7 @@ function computeLiveStockInflowAnalysis() {
   const byRatio = rows.filter(x => x.iYi >= 0.4 && x.tYi >= 1.0).sort((a, b) => (b.iRatio - a.iRatio) || (b.iYi - a.iYi)).slice(0, 15);
 
   const top20 = top25.slice(0, 20);
-  return {
+  const _siOut = {
     syncedAt: lastLiveTick ? ("🟢 盤中即時 " + lastLiveTick) : ("📅 盤後同步 " + (appMeta.taiex ? appMeta.taiex.date : "")),
     summary: {
       qualifiedCnt: rows.length,
@@ -2826,6 +2838,7 @@ function computeLiveStockInflowAnalysis() {
     },
     top25, top25Codes, byInsti, byConsec, byRatio
   };
+  return (_anaCache[_ck] = _siOut);
 }
 
 // ==================== V21.9.3 THREE-BLADE FRESH 240MA BREAKOUT ENGINE ====================
@@ -2913,6 +2926,8 @@ function evalBlade240Breakout(s) {
 }
 
 function computeLiveBlade240Analysis() {
+  const _ck = "b240|" + _anaStamp();
+  if (_anaCache[_ck]) return _anaCache[_ck];
   const list = [];
   allStocks.forEach(s => {
     if (s.i === "ETF" || Number(s.v || 0) < 300) return;
@@ -2928,7 +2943,7 @@ function computeLiveBlade240Analysis() {
   const nearList = list.filter(x => x.st === 1);
   const freshCodes = new Set(freshList.map(x => x.s.c));
 
-  return {
+  const _b240Out = {
     syncedAt: lastLiveTick ? ("🟢 盤中即時 " + lastLiveTick) : ("📅 盤後同步 " + (appMeta.taiex ? appMeta.taiex.date : "")),
     summary: {
       total: freshList.length,
@@ -2944,6 +2959,7 @@ function computeLiveBlade240Analysis() {
     near: nearList,
     freshCodes
   };
+  return (_anaCache[_ck] = _b240Out);
 }
 
 function jumpToStockInflow(mode = "all") {
@@ -3170,6 +3186,12 @@ function renderBlade240Section() {
 let activeHotMode = "hot";
 
 function computeLiveHotStocksAnalysis() {
+  const _ck = "hs|" + _anaStamp(activeSecSort);
+  if (_anaCache[_ck]) return _anaCache[_ck];
+  const _hsOut = _computeLiveHotStocksAnalysisCore();
+  return (_anaCache[_ck] = _hsOut);
+}
+function _computeLiveHotStocksAnalysisCore() {
   const { map: secMap } = getSectorInfoMap();
   const eq = allStocks.filter(s => s.i !== "ETF" && Number(s.v || 0) >= 300);
   const pool = eq.length >= 20 ? eq : allStocks.filter(s => s.i !== "ETF");
@@ -4141,6 +4163,12 @@ function pickClientTop10ForSector(indName, isInflow) {
 }
 
 function computeLiveSectorAnalysis() {
+  const _ck = "sa|" + _anaStamp(activeSecSort);
+  if (_anaCache[_ck]) return _anaCache[_ck];
+  const _res = _computeLiveSectorAnalysisCore();
+  return (_anaCache[_ck] = _res);
+}
+function _computeLiveSectorAnalysisCore() {
   const srv = appMeta && appMeta.sectorAnalysis ? appMeta.sectorAnalysis : null;
   const liveSecs = computeSectorStats();
   const liveMap = {};
@@ -5422,6 +5450,16 @@ function getFilteredStocks() {
   const q = document.getElementById("scrSearch").value.trim().toLowerCase();
   const mkt = document.getElementById("scrMkt").value, ind = document.getElementById("scrInd").value;
   const adv = readAdvFilters();
+  // O(1) precomputed sets/maps outside filter loop to prevent O(N^2) browser freeze
+  let _secInfo = null, _topInSet = null, _hsTop20 = null, _siTop25 = null, _b240Fresh = null;
+  if (scrFilter === "rev_buy" || scrFilter === "inflow_dual") {
+    _secInfo = getSectorInfoMap();
+    if (scrFilter === "inflow_dual") _topInSet = new Set((_secInfo.sa.inflowSectors || []).map(x => x.ind));
+  }
+  if (scrFilter === "hot_stock") _hsTop20 = computeLiveHotStocksAnalysis().top20Codes;
+  if (scrFilter === "stock_inflow") _siTop25 = computeLiveStockInflowAnalysis().top25Codes;
+  if (scrFilter === "fresh_240") _b240Fresh = computeLiveBlade240Analysis().freshCodes;
+
   return allStocks.filter(s => {
     if (q && !(s.c.toLowerCase().indexOf(q) >= 0 || s.n.toLowerCase().indexOf(q) >= 0 || s.i.toLowerCase().indexOf(q) >= 0)) return false;
     if (mkt === "STOCK" && s.i === "ETF") return false;
@@ -5442,27 +5480,16 @@ function getFilteredStocks() {
     const bias = s.vw > 0 ? ((s.p / s.vw - 1) * 100) : 99;
     if (scrFilter === "dual_bull" && evalDualSignal(s).state !== "bull") return false;
     if (scrFilter === "dual_bear" && evalDualSignal(s).state !== "bear") return false;
-    if (scrFilter === "rev_buy" && !evalReversalBuy(s).active) return false;
+    if (scrFilter === "rev_buy" && !evalReversalBuy(s, _secInfo.map[s.i] || null).active) return false;
     if (scrFilter === "inflow_dual") {
-      const { sa: _sa, map: _sm } = getSectorInfoMap();
-      const _sec = _sm[s.i] || null;
-      const _topIn = (_sa.inflowSectors || []).some(x => x.ind === s.i);
+      const _sec = _secInfo.map[s.i] || null;
       const _ds = evalDualSignal(s);
-      if (!(isSectorConsecInflow(_sec) || _topIn)) return false;
+      if (!(isSectorConsecInflow(_sec) || _topInSet.has(s.i))) return false;
       if (!(_ds.state === "bull" || _ds.state === "bull_watch" || isDual)) return false;
     }
-    if (scrFilter === "hot_stock") {
-      const _hs = computeLiveHotStocksAnalysis();
-      if (!_hs.top20Codes.has(s.c)) return false;
-    }
-    if (scrFilter === "stock_inflow") {
-      const _si = computeLiveStockInflowAnalysis();
-      if (!_si.top25Codes.has(s.c)) return false;
-    }
-    if (scrFilter === "fresh_240") {
-      const _b240 = evalBlade240Breakout(s);
-      if (!(_b240.active && _b240.st >= 2)) return false;
-    }
+    if (scrFilter === "hot_stock" && !_hsTop20.has(s.c)) return false;
+    if (scrFilter === "stock_inflow" && !_siTop25.has(s.c)) return false;
+    if (scrFilter === "fresh_240" && !_b240Fresh.has(s.c)) return false;
     if (scrFilter === "dual" && !isDual) return false;
     if (scrFilter === "lowbias" && !(isDual && bias <= 5.0)) return false;
     if (scrFilter === "blade" && !(s.b && s.b.indexOf("三刀多頭") >= 0)) return false;
@@ -6239,6 +6266,7 @@ document.getElementById("btnImportBackup").addEventListener("click", async () =>
 });
 
 function renderAll() {
+  invalidateAnalyticsCache();
   renderOverview(); renderIndicators(); renderTop10AndFlows(); renderKlineView(); renderScreener(); updateDateSyncAudit();
 }
 
