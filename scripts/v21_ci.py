@@ -698,6 +698,18 @@ def build_push_digest(meta_out, stocks_list=None):
     if hs_top:
         hs_s = "｜".join(f"{x['c']}{x['n']} {x['tYi']:.0f}億({x['ch']:+.1f}%·{x['hotTag']})" for x in hs_top)
         lines.append(f"🔥 熱門股Top3(佔大盤{hs.get('summary',{}).get('top20SharePct',0)}%)：{hs_s}")
+    # 個股資金流入焦點
+    si = m.get("stockInflow") or {}
+    si_top = (si.get("top25") or [])[:3]
+    if si_top:
+        si_s = "｜".join(f"{x['c']}{x['n']} 法人{x['iYi']:+.1f}億/價量{x['pvYi']:+.1f}億(連{x['pvStk']}日)" for x in si_top)
+        lines.append(f"💸 個股資金流入Top3：{si_s}")
+    # 三刀流剛突破 240MA
+    b240 = m.get("blade240Breakout") or {}
+    b240_top = [x for x in (b240.get("list") or []) if x.get("st", 0) >= 2][:3]
+    if b240_top:
+        b240_s = "｜".join(f"{x['c']}{x['n']} 240MA:{x['m240']}({x['b240']:+.1f}%·{x['agoTxt']})" for x in b240_top)
+        lines.append(f"⚔️ 三刀流剛突破240MA({b240.get('summary',{}).get('inflowDual240Cnt',0)}檔吸金共振)：{b240_s}")
     # 資金連入 × 股價反轉買入提醒
     rev_hits = [s for s in (stocks_list or []) if isinstance(s.get("rv"), dict) and s["rv"].get("lv") == 2]
     rev_hits.sort(key=lambda x: (1 if x["rv"].get("inflow") else 0, x["rv"].get("sc", 0), x.get("s", 0)), reverse=True)
@@ -1216,7 +1228,9 @@ def calc_tech(rows, tx_ret):
     wrs = [x for x in (rs20 * 0.45 if rs20 is not None else None, rs60 * 0.35 if rs60 is not None else None, rs120 * 0.20 if rs120 is not None else None) if x is not None]
     rs_raw = sum(wrs) / len(wrs) if wrs else 0.0
 
-    ma5, ma10, ma20, ma60, ma120, ma240 = sma(cl, 5), sma(cl, 10), sma(cl, 20), sma(cl, 60), sma(cl, 120), sma(cl, 240)
+    ma5, ma10, ma13, ma20, ma53, ma60, ma120, ma240 = (
+        sma(cl, 5), sma(cl, 10), sma(cl, 13), sma(cl, 20), sma(cl, 53), sma(cl, 60), sma(cl, 120), sma(cl, 240)
+    )
     m5, m10, m20, m60, m120, m240 = ma5[-1], ma10[-1], ma20[-1], ma60[-1], ma120[-1], ma240[-1]
     m20p = ma20[-5] if len(ma20) >= 5 and ma20[-5] else m20
     m20sl = ((m20 - m20p) / m20p * 100.0) if m20p > 0 else 0.0
@@ -1356,7 +1370,23 @@ def calc_tech(rows, tx_ret):
         "gap_t": gap_t, "gap_sc": round(gap_sc, 2), "zhu": zhu, "zhu_bear": zhu_bear, "zhu_dir": zhu_dir, "m20sl": round(m20sl, 2), "bias20": bias20, "pat_sc": round(pat_sc, 2),
         "vwap": round(vwap, 2), "avol": round(avol, 1), "mdd": round(mdd, 1),
         "sl": sl, "t1": t1, "t2": t2, "rr": rr, "r_sc": round(r_sc, 2),
-        "rev_tech_sc": rev_tech_sc, "rev_tech_reasons": rev_tech_reasons, "pullback_pct": pullback_pct
+        "rev_tech_sc": rev_tech_sc, "rev_tech_reasons": rev_tech_reasons, "pullback_pct": pullback_pct,
+        "m53": round(ma53[-1], 2) if ma53[-1] else None,
+        "b53": round(((c / ma53[-1]) - 1.0) * 100.0, 2) if (ma53[-1] and ma53[-1] > 0) else None,
+        "fresh240_px": bool(
+            ma53[-1] and ma53[-1] > 0 and c >= ma53[-1] and ((c / ma53[-1]) - 1.0) * 100.0 <= 6.5
+            and c >= m5 and (ma13[-1] is None or c >= ma13[-1])
+            and any(cl[j] < ma53[j] for j in range(max(53, len(cl) - 5), len(cl) - 1) if ma53[j])
+        ),
+        "near240_px": bool(
+            ma53[-1] and ma53[-1] > 0 and -2.5 <= ((c / ma53[-1]) - 1.0) * 100.0 < 0.0
+            and c >= m5 and chg > 0
+        ),
+        "cross_days_px": next(
+            (len(cl) - 1 - j for j in range(len(cl) - 1, max(53, len(cl) - 6), -1)
+             if ma53[j] and ma53[j - 1] and cl[j] >= ma53[j] and cl[j - 1] < ma53[j - 1]),
+            None
+        )
     }
 
 
@@ -1399,10 +1429,37 @@ def check_60m(tk, max_dt=None):
             "slope20": round(((a20 / p20) - 1.0) * 100.0, 2),
         }
 
+    # V21.9.3 三刀流剛突破 60分K 240MA 精準偵測（回溯近 15 根 60分K ≈ 3 交易日）
+    cross_bars_ago = None
+    for j in range(len(rows) - 1, max(240, len(rows) - 16), -1):
+        if m240[j] and m240[j - 1] and cl[j] >= m240[j] and cl[j - 1] < m240[j - 1]:
+            cross_bars_ago = (len(rows) - 1 - j) + 1
+            break
+    # 也檢查是否剛形成三刀多頭（先前 1~10 根內尚未成三刀多頭）
+    trio_just_formed = False
+    if ok:
+        for j in range(max(243, len(rows) - 11), len(rows) - 1):
+            a20, a60, a240 = m20[j], m60[j], m240[j]
+            if None in (a20, a60, a240) or not (cl[j] > a20 > a60 > a240):
+                trio_just_formed = True
+                break
+    fresh_cross_240 = bool(cross_bars_ago is not None and c >= b240 and 0.0 <= bias240 <= 7.0)
+    near_240 = bool(-2.5 <= bias240 < 0.0 and c >= b20 and sl20 > 0)
+    if ok and (fresh_cross_240 or (trio_just_formed and 0.0 <= bias240 <= 6.5) or (0.0 <= bias240 <= 4.0)):
+        blade240_stage = 3  # ⚔️ 三刀多頭・剛破240MA起漲
+    elif fresh_cross_240 and c >= b20:
+        blade240_stage = 2  # ⚡ 剛突破60K 240MA・蓄勢三刀
+    elif near_240:
+        blade240_stage = 1  # 🔍 貼近60K 240MA・待突破
+    else:
+        blade240_stage = 0
+
     return {
         "ok": ok, "bear_ok": bear_ok, "dir": b60_dir,
         "m20": round(b20, 2), "m60": round(b60, 2), "m240": round(b240, 2),
         "slope20": sl20, "slope240": sl240, "bias20": bias20, "bias240": bias240, "daily_60m": daily_60m,
+        "crossBarsAgo": cross_bars_ago, "trioJustFormed": trio_just_formed,
+        "blade240Stage": blade240_stage,
         "bars": [{"t": r[0][5:], "o": round(r[1], 2), "h": round(r[2], 2), "l": round(r[3], 2), "c": round(r[4], 2), "v": int(r[5] // 1000)} for r in rows[-340:]]
     }
 
@@ -2808,6 +2865,280 @@ def build_hot_stocks_analysis(stocks, total_turnover_yi, trade_dt, ts_now):
         "byInsti": by_insti,
     }
 
+
+def build_stock_inflow_analysis(stocks, daily_cache_mem, ph, trade_dt, ts_now):
+    """
+    V21.9.3 全市場個股資金流入深度分析引擎
+    計算每檔個股：估計成交額(億)、當日量價淨資金流(億)、近5日累計量價淨流入(億)、
+    連續量價流入天數(pvStk)、三大法人買賣超金額(億/外資/投信)、法人成交佔比(%)與法人連買天數(iStk)。
+    """
+    insti_hist = ph.get("_stock_insti_hist")
+    if not isinstance(insti_hist, dict):
+        insti_hist = {}
+    prev_dts = sorted(d for d in insti_hist.keys() if re.match(r"^\d{4}-\d{2}-\d{2}$", d) and d < trade_dt)
+
+    def _streak(vals):
+        if not vals or abs(vals[-1]) < 1e-6:
+            return 0
+        pos = vals[-1] > 0
+        cnt = 0
+        for v in reversed(vals):
+            if (pos and v > 0) or ((not pos) and v < 0):
+                cnt += 1
+            else:
+                break
+        return cnt if pos else -cnt
+
+    today_insti_snap = {}
+    enriched = []
+
+    for s in stocks:
+        c = s["code"]
+        px = float(s.get("price") or 0.0)
+        lots = int(s.get("lots") or 0)
+        chg = float(s.get("chg") or 0.0)
+        vr = float(s.get("vr") or 1.0)
+        il = float(s.get("il") or 0.0)
+        fl = float(s.get("fl") or 0.0)
+        tl = float(s.get("tl") or 0.0)
+
+        t_yi = round((px * lots * 1000.0) / 1e8, 2)
+        pv_yi = round((1.0 if chg > 0 else (-1.0 if chg < 0 else 0.0)) * t_yi, 2)
+        i_yi = round((il * px * 1000.0) / 1e8, 2)
+        f_yi = round((fl * px * 1000.0) / 1e8, 2)
+        tr_yi = round((tl * px * 1000.0) / 1e8, 2)
+        i_ratio = round((i_yi / max(t_yi, 0.01)) * 100.0, 1) if t_yi >= 0.05 else 0.0
+
+        # 由 daily_cache_mem 計算近 10 日個股量價淨資金流與連續流入天數
+        bars = daily_cache_mem.get(c) or []
+        pv_series = []
+        if len(bars) >= 2:
+            tail = bars[-11:]
+            for k in range(1, len(tail)):
+                b, pb = tail[k], tail[k - 1]
+                val_yi = (float(b["c"]) * float(b["v"]) * 1000.0) / 1e8
+                diff = float(b["c"]) - float(pb["c"])
+                sgn = 1.0 if diff > 0 else (-1.0 if diff < 0 else 0.0)
+                pv_series.append(round(sgn * val_yi, 2))
+            if tail[-1]["t"][:10] == trade_dt and pv_series:
+                pv_series[-1] = pv_yi
+            else:
+                pv_series.append(pv_yi)
+        else:
+            pv_series = [pv_yi]
+
+        pv5_yi = round(sum(pv_series[-5:]), 2)
+        pv_stk = _streak(pv_series)
+
+        # 法人連買/連賣天數（由滾動歷史紀錄累積）
+        if abs(i_yi) >= 0.25:
+            today_insti_snap[c] = i_yi
+        i_series = [float((insti_hist.get(d) or {}).get(c, 0.0)) for d in prev_dts[-9:]] + [i_yi]
+        i_stk = _streak(i_series)
+
+        # 綜合個股資金流入評分 (0~100)
+        raw_sc = (
+            math.log1p(max(pv_yi, 0.0) * 6.0) * 10.5
+            + math.log1p(max(i_yi, 0.0) * 10.0) * 12.0
+            + math.log1p(max(pv5_yi, 0.0) * 3.0) * 6.5
+            + max(0, min(pv_stk, 5)) * 4.2
+            + max(0, min(i_stk, 5)) * 4.5
+            + (8.0 if (fl > 0 and tl > 0) else 0.0)
+            + (min(max(i_ratio, 0.0), 35.0) * 0.35)
+            + (min(max(vr - 1.0, 0.0), 4.0) * 2.5 if chg > 0 else 0.0)
+        )
+        if i_yi < -1.0:
+            raw_sc -= min(22.0, abs(i_yi) * 2.0)
+        if chg < -2.0 and i_yi <= 0:
+            raw_sc *= 0.4
+        inflow_sc = round(max(0.0, min(100.0, raw_sc)), 1)
+
+        # 資金流入定性標籤
+        if pv_yi > 0 and i_yi >= 1.0 and (pv_stk >= 2 or i_stk >= 2 or (fl > 0 and tl > 0)):
+            ftag, fcls = "🔥 雙金連日強流", "b-up"
+            fnote = f"量價淨流入 +{pv_yi:.1f}億（連{max(pv_stk,1)}日）且法人大買 +{i_yi:.1f}億（佔成交 {i_ratio:.0f}%）"
+        elif pv_yi > 0 and i_yi >= 0.5:
+            ftag, fcls = "💰 價量法人雙流入", "b-up"
+            fnote = f"收紅帶量 +{pv_yi:.1f}億、法人同步買超 +{i_yi:.1f}億，真金白銀推進"
+        elif i_yi >= 0.8 and chg <= 0:
+            ftag, fcls = "💎 壓盤法人低接", "b-cyan"
+            fnote = f"股價震盪壓回但法人逆勢掃貨 +{i_yi:.1f}億（外{f_yi:+.1f}/投{tr_yi:+.1f}億）"
+        elif pv_stk >= 3 and pv5_yi >= 2.0:
+            ftag, fcls = "📅 連日價量吸金", "b-purple"
+            fnote = f"連續 {pv_stk} 日收紅量價淨流入，近5日累計 +{pv5_yi:.1f}億"
+        elif i_yi >= 0.3 and i_ratio >= 12.0:
+            ftag, fcls = "🏦 法人鎖籌吸納", "b-cyan"
+            fnote = f"法人買超佔今日成交 {i_ratio:.1f}%（+{i_yi:.1f}億），籌碼高度集中"
+        elif pv_yi >= 3.0 and i_yi <= -1.0:
+            ftag, fcls = "⚠️ 拉價法人調節", "b-amber"
+            fnote = f"價量湧入 +{pv_yi:.1f}億但法人趁勢賣超 {i_yi:+.1f}億，慎防短線隔日沖"
+        else:
+            ftag, fcls = "⚡ 短線資金換手", "b-muted"
+            fnote = f"成交 {t_yi:.1f}億（量比 {vr:.2f}x），法人 {i_yi:+.1f}億"
+
+        # 寫回個股字典，供 web_stocks、三刀流240MA 交叉確認與前端即時引擎使用
+        s["t_yi"] = t_yi
+        s["pv_yi"] = pv_yi
+        s["pv5_yi"] = pv5_yi
+        s["pv_stk"] = pv_stk
+        s["i_yi"] = i_yi
+        s["i_ratio"] = i_ratio
+        s["i_stk"] = i_stk
+        s["inflow_sc"] = inflow_sc
+        s["inflow_tag"] = ftag
+
+        if s.get("tp") == "股票" and s.get("ind") != "ETF" and lots >= 300 and (pv_yi > 0 or i_yi > 0.3 or pv_stk >= 2):
+            enriched.append({
+                "c": c, "n": s["name"], "m": s["mkt"], "i": s["ind"],
+                "p": px, "ch": chg, "v": lots, "vr": round(vr, 2),
+                "tYi": t_yi, "pvYi": pv_yi, "pv5Yi": pv5_yi, "pvStk": pv_stk,
+                "il": il, "iYi": i_yi, "fYi": f_yi, "trYi": tr_yi,
+                "fl": fl, "tl": tl, "iRatio": i_ratio, "iStk": i_stk,
+                "rs": s["rs_rk"], "s": s["v21"], "sl": s["sl"],
+                "b": s["b60s"], "b240x": s.get("b240x"),
+                "inflowScore": inflow_sc, "inflowTag": ftag, "inflowCls": fcls, "inflowNote": fnote,
+            })
+
+    # 儲存近 15 日個股法人歷史供後續累積連買天數
+    insti_hist[trade_dt] = today_insti_snap
+    keep_dts = sorted(d for d in insti_hist.keys() if re.match(r"^\d{4}-\d{2}-\d{2}$", d))[-15:]
+    ph["_stock_insti_hist"] = {d: insti_hist[d] for d in keep_dts}
+
+    top25 = sorted(enriched, key=lambda x: (x["inflowScore"], x["iYi"], x["pvYi"]), reverse=True)[:25]
+    by_insti = [x["c"] for x in sorted([x for x in enriched if x["iYi"] > 0], key=lambda x: x["iYi"], reverse=True)[:15]]
+    by_consec = [x["c"] for x in sorted([x for x in enriched if x["pvStk"] >= 2 or x["iStk"] >= 2], key=lambda x: (max(x["pvStk"], x["iStk"]), x["pv5Yi"], x["iYi"]), reverse=True)[:15]]
+    by_ratio = [x["c"] for x in sorted([x for x in enriched if x["iYi"] >= 0.4 and x["tYi"] >= 1.0], key=lambda x: (x["iRatio"], x["iYi"]), reverse=True)[:15]]
+
+    top20 = top25[:20]
+    dual_in_cnt = sum(1 for x in enriched if x["pvYi"] > 0 and x["iYi"] >= 0.5)
+    consec_cnt = sum(1 for x in enriched if x["pvStk"] >= 3 or x["iStk"] >= 3)
+
+    return {
+        "tradeDate": trade_dt,
+        "syncedAt": ts_now,
+        "summary": {
+            "qualifiedCnt": len(enriched),
+            "dualInflowCnt": dual_in_cnt,
+            "consecInflowCnt": consec_cnt,
+            "top20TurnYi": round(sum(x["tYi"] for x in top20), 1),
+            "top20InstiYi": round(sum(x["iYi"] for x in top20), 1),
+            "top20Pv5Yi": round(sum(x["pv5Yi"] for x in top20), 1),
+        },
+        "top25": top25,
+        "byInstiYi": by_insti,
+        "byConsec": by_consec,
+        "byRatio": by_ratio,
+    }
+
+
+def build_blade240_breakout_analysis(stocks, trade_dt, ts_now):
+    """
+    V21.9.3 三刀流剛突破 240MA 起漲分析引擎
+    鎖定全市場「60分K 均線三刀流（20/60/240MA）剛突破 240MA 大紫生命線」及「貼近 240MA 蓄勢」個股，
+    並交叉比對「個股資金流入」做雙重真突破驗證。
+    """
+    items = []
+    for s in stocks:
+        if s.get("tp") != "股票" or s.get("ind") == "ETF" or s.get("lots", 0) < 300:
+            continue
+        bx = s.get("b240x")
+        if not isinstance(bx, dict) or int(bx.get("st") or 0) <= 0:
+            continue
+
+        st = int(bx["st"])
+        ago = bx.get("ago")
+        m240 = float(bx.get("m240") or 0.0)
+        b240 = float(bx.get("b240") or 0.0)
+        is_proxy = bool(bx.get("px"))
+
+        t_yi = float(s.get("t_yi") or 0.0)
+        i_yi = float(s.get("i_yi") or 0.0)
+        pv_yi = float(s.get("pv_yi") or 0.0)
+        pv_stk = int(s.get("pv_stk") or 0)
+        inflow_sc = float(s.get("inflow_sc") or 0.0)
+        vr = float(s.get("vr") or 1.0)
+        il = float(s.get("il") or 0.0)
+
+        has_inflow = bool((i_yi >= 0.3 or il > 100) or (pv_yi >= 1.5 and il >= 0) or inflow_sc >= 45.0)
+
+        if st == 3:
+            stage_lbl = "⚔️ 三刀多頭・剛破240MA"
+            stage_cls = "b-up"
+        elif st == 2:
+            stage_lbl = "⚡ 剛破60K 240MA・蓄勢" if not is_proxy else "⚡ 剛破等效240MA・蓄勢"
+            stage_cls = "b-purple"
+        else:
+            stage_lbl = "🔍 貼近240MA・待突破"
+            stage_cls = "b-cyan"
+
+        # 突破起漲綜合評分 (0~100)
+        brk_sc = (
+            (40.0 if st == 3 else (28.0 if st == 2 else 16.0))
+            + (12.0 if not is_proxy else 4.0)
+            + (14.0 if has_inflow else 0.0)
+            + (8.0 if (s.get("fl", 0) > 0 and s.get("tl", 0) > 0) else (4.0 if il > 0 else 0.0))
+            + (min(max(vr - 0.8, 0.0), 3.0) * 4.5)
+            + (8.0 if (0.0 <= b240 <= 3.5) else (4.0 if b240 <= 6.0 else 0.0))
+            + (6.0 if s.get("zhu") else 0.0)
+        )
+        brk_sc = round(min(100.0, max(0.0, brk_sc)), 1)
+
+        ago_txt = (
+            f"近 {ago} 根60K剛破" if (ago and not is_proxy)
+            else (f"近 {ago} 日剛破(等效)" if (ago and is_proxy)
+                  else ("低乖離三刀初成" if st == 3 else "逼近240MA壓力"))
+        )
+        px = float(s["price"])
+        buy_lo = round(max(m240, px * 0.985), 2) if (st >= 2 and m240 > 0) else round(px * 0.985, 2)
+        buy_hi = round(px * 1.015, 2)
+        if buy_lo > buy_hi:
+            buy_lo = round(px * 0.985, 2)
+
+        reasons = []
+        if st == 3:
+            reasons.append("60分K 20>60>240MA 三刀多頭翻揚")
+        elif st == 2:
+            reasons.append(f"剛由下往上站上240MA ({m240:.2f})")
+        else:
+            reasons.append(f"距240MA僅 {b240:+.2f}% 蓄勢挑戰")
+        if has_inflow:
+            reasons.append(f"資金流入確認(法人{i_yi:+.1f}億/量價{pv_yi:+.1f}億)")
+        if vr >= 1.3:
+            reasons.append(f"帶量突破({vr:.2f}x)")
+        if s.get("zhu"):
+            reasons.append("朱家泓日K同步多頭")
+
+        items.append({
+            "c": s["code"], "n": s["name"], "m": s["mkt"], "i": s["ind"],
+            "p": px, "ch": s["chg"], "v": s["lots"], "vr": round(vr, 2),
+            "rs": s["rs_rk"], "s": s["v21"], "sl": s["sl"],
+            "m240": m240, "b240": b240, "bm": s.get("bm"), "b": s["b60s"],
+            "st": st, "ago": ago, "agoTxt": ago_txt, "isProxy": is_proxy,
+            "stageLbl": stage_lbl, "stageCls": stage_cls,
+            "tYi": t_yi, "iYi": i_yi, "il": il, "pvStk": pv_stk,
+            "hasInflow": has_inflow, "brkScore": brk_sc,
+            "buyLow": buy_lo, "buyHigh": buy_hi, "reasons": reasons[:4],
+        })
+
+    items.sort(key=lambda x: (1 if x["hasInflow"] else 0, x["st"], x["brkScore"], x["s"]), reverse=True)
+    trio_cnt = sum(1 for x in items if x["st"] == 3)
+    cross_cnt = sum(1 for x in items if x["st"] == 2)
+    near_cnt = sum(1 for x in items if x["st"] == 1)
+    dual_inflow_cnt = sum(1 for x in items if x["st"] >= 2 and x["hasInflow"])
+
+    return {
+        "tradeDate": trade_dt,
+        "syncedAt": ts_now,
+        "summary": {
+            "total": len(items),
+            "trioFreshCnt": trio_cnt,
+            "justCrossCnt": cross_cnt,
+            "nearWatchCnt": near_cnt,
+            "inflowDual240Cnt": dual_inflow_cnt,
+        },
+        "list": items[:40],
+    }
+
 def lbl(sc):
     if sc >= 90: return ("極強勢", "優先觀察突破")
     if sc >= 85: return ("強勢", "主升段候選")
@@ -3268,7 +3599,8 @@ def main():
     rs_pool = sorted(liq, key=lambda x: (x["rs_rk"], x["v21"]), reverse=True)[:20]
     core_pool = [x for x in stocks if x["code"] in core_codes]
     bear_pool = sorted([x for x in liq if x.get("zhu_bear")], key=lambda x: (x["lots"], -x["v21"]), reverse=True)[:20]
-    pool = list({s["code"]: s for s in bull_pool + rs_pool + core_pool + bear_pool}.values())
+    fresh240_pool = sorted([x for x in liq if x.get("fresh240_px") or x.get("near240_px")], key=lambda x: (1 if x.get("fresh240_px") else 0, x["vr"], x["il"], x["v21"]), reverse=True)[:30]
+    pool = list({s["code"]: s for s in bull_pool + rs_pool + core_pool + bear_pool + fresh240_pool}.values())
 
     log(f"⚔️ [5/6] 雙向驗證 {len(pool)} 檔多空＋RS20＋權值候選股 60分K 均線三刀流(20/60/240MA)...")
     k60_cache_mem = {}
@@ -3286,6 +3618,14 @@ def main():
                 s["bm"] = [res["m20"], res["m60"], res["m240"]]
                 s["m240_60"] = res["m240"]
                 s["b240_60"] = round(((s["price"] / res["m240"]) - 1.0) * 100.0, 2) if res["m240"] > 0 else None
+                if res.get("blade240Stage", 0) > 0:
+                    s["b240x"] = {
+                        "st": res["blade240Stage"],
+                        "ago": res.get("crossBarsAgo"),
+                        "m240": res["m240"],
+                        "b240": s["b240_60"],
+                        "px": False,
+                    }
                 if res["ok"]:
                     s["b60"] = True
                     s["b60s"] = f"✅ 三刀多頭({res['m20']}/{res['m60']}/{res['m240']})"
@@ -3312,6 +3652,14 @@ def main():
         st["bm"] = [res["m20"], res["m60"], res["m240"]]
         st["m240_60"] = res["m240"]
         st["b240_60"] = round(((st["price"] / res["m240"]) - 1.0) * 100.0, 2) if res["m240"] > 0 else None
+        if res.get("blade240Stage", 0) > 0:
+            st["b240x"] = {
+                "st": res["blade240Stage"],
+                "ago": res.get("crossBarsAgo"),
+                "m240": res["m240"],
+                "b240": st["b240_60"],
+                "px": False,
+            }
         if res.get("ok"):
             st["b60"] = True
             st["b60s"] = f"✅ 三刀多頭({res['m20']}/{res['m60']}/{res['m240']})"
@@ -3323,6 +3671,24 @@ def main():
         if res.get("bars") and code not in k60_cache_mem:
             k60_cache_mem[code] = res["bars"]
     log(f"🏆 全市場 {dual_bt['sampleSize']} 檔近 3 個月回測完成（真實60分K {dual_bt['real60mCount']} 檔＋等效代理 {dual_bt['proxyCount']} 檔）！看漲最佳：乖離≤+{dual_bt['bestBull']['biasMax']}% / 量比≥{dual_bt['bestBull']['vrMin']}x（勝率{dual_bt['bestBull']['winRate']}%、PF {dual_bt['bestBull']['pf']}）｜看跌最佳：負乖離≥{dual_bt['bestBear']['biasMax']}% / 量比≥{dual_bt['bestBear']['vrMin']}x（勝率{dual_bt['bestBear']['winRate']}%、PF {dual_bt['bestBear']['pf']}）")
+    for _st in stocks:
+        if _st.get("b240x") is None and _st.get("m53") and _st.get("b53") is not None:
+            if _st.get("fresh240_px"):
+                _st["b240x"] = {
+                    "st": 3 if _st.get("zhu") else 2,
+                    "ago": _st.get("cross_days_px"),
+                    "m240": _st["m53"],
+                    "b240": _st["b53"],
+                    "px": True,
+                }
+            elif _st.get("near240_px"):
+                _st["b240x"] = {
+                    "st": 1,
+                    "ago": None,
+                    "m240": _st["m53"],
+                    "b240": _st["b53"],
+                    "px": True,
+                }
     log("🧭 執行大盤 2 年位階回測 × 2,000 檔市場廣度與風險警示引擎...")
     taiex_bt = run_taiex_2y_regime_backtest(tx_rw, gfr.get("OTC", []), breadth_hist, dual_bt, mkt_tot, trade_dt, us_impact=us_impact)
     if taiex_bt.get("calibrated"):
@@ -3369,6 +3735,10 @@ def main():
     sector_analysis = build_sector_flow_analysis(stocks, daily_cache_mem, ph, trade_dt, ts_now)
     mkt_trend_rev = build_market_trend_reversal(tx_rw, tx_60m, otc_60m, taiex_bt, m_inst, tx_oi, p20, up_all, down_all, lu_all, trade_dt, ts_now)
     hot_stocks_analysis = build_hot_stocks_analysis(stocks, sector_analysis.get("totalTurnoverYi", 1.0), trade_dt, ts_now)
+    stock_inflow_analysis = build_stock_inflow_analysis(stocks, daily_cache_mem, ph, trade_dt, ts_now)
+    blade240_analysis = build_blade240_breakout_analysis(stocks, trade_dt, ts_now)
+    log(f"  💸 個股資金流入分析完成：雙金流入 {stock_inflow_analysis['summary']['dualInflowCnt']} 檔｜連日流入 {stock_inflow_analysis['summary']['consecInflowCnt']} 檔（Top20法人 {stock_inflow_analysis['summary']['top20InstiYi']:+.1f}億）")
+    log(f"  ⚔️ 三刀流剛突破240MA分析完成：共 {blade240_analysis['summary']['total']} 檔（三刀多頭初成 {blade240_analysis['summary']['trioFreshCnt']}｜剛破240MA {blade240_analysis['summary']['justCrossCnt']}｜吸金×剛破240MA {blade240_analysis['summary']['inflowDual240Cnt']} 檔）")
     log(f"  🧭 大盤趨勢反轉提醒：{mkt_trend_rev['label']}（空翻多 {mkt_trend_rev['bullTurnScore']}分 / 多翻空 {mkt_trend_rev['bearTurnScore']}分）")
     log(f"  🔥 熱門股分析完成：Top20 佔大盤成交 {hot_stocks_analysis['summary']['top20SharePct']}%（真主流 {hot_stocks_analysis['summary']['bullMainCnt']} 檔 / 警戒背離 {hot_stocks_analysis['summary']['trapCnt']} 檔）")
     if sector_analysis.get("inflowSectors") and sector_analysis.get("outflowSectors"):
@@ -3452,6 +3822,8 @@ def main():
         "sectorAnalysis": sector_analysis,
         "marketTrendReversal": mkt_trend_rev,
         "hotStocks": hot_stocks_analysis,
+        "stockInflow": stock_inflow_analysis,
+        "blade240Breakout": blade240_analysis,
         "date": trade_dt,
         "generatedAt": f"{ts_now} ({us_impact['sessionLabel']})",
         "sampleCount": len(stocks),
@@ -3509,7 +3881,11 @@ def main():
         "pe": round(r["pe"], 1) if r.get("pe") is not None else None,
         "yoy": round(r["yoy"], 1) if r.get("yoy") is not None else None,
         "z": r["zhu"], "zd": r.get("zhu_dir", 1 if r["zhu"] else 0), "bd": r.get("b60_dir", 1 if r["b60"] else 0), "bsl": r.get("b60_sl", r.get("m20sl", 0.0)), "bb": r.get("b60_bias", r.get("bias20", 0.0)), "b": r["b60s"], "bm": r["bm"], "m240_60": r.get("m240_60"), "b240_60": r.get("b240_60"), "fl": r["fl"], "tl": r["tl"], "il": r["il"],
-        "vw": r["vwap"], "sl": r["sl"], "t1": r["t1"], "t2": r["t2"], "g": r["gap_t"], **({"rv": r["rv"]} if r.get("rv") else {})
+        "vw": r["vwap"], "sl": r["sl"], "t1": r["t1"], "t2": r["t2"], "g": r["gap_t"],
+        "tYi": r.get("t_yi", 0.0), "iYi": r.get("i_yi", 0.0), "pv5": r.get("pv5_yi", 0.0),
+        "pvs": r.get("pv_stk", 0), "istk": r.get("i_stk", 0), "isc": r.get("inflow_sc", 0.0),
+        **({"rv": r["rv"]} if r.get("rv") else {}),
+        **({"b240x": r["b240x"]} if r.get("b240x") else {})
     } for r in sorted_stocks]
 
     with open(os.path.join(DATA_DIR, "v21_latest.json"), "w", encoding="utf-8") as f:
@@ -3705,6 +4081,30 @@ def main():
     ]
     for _hi, _hx in enumerate((hot_stocks_analysis.get("top20") or [])[:12], 1):
         md.append(f"| {_hi} | **{_hx['c']} {_hx['n']}** | {_hx['i']} | {_hx['hotTag']} | {_hx['p']} | {_hx['ch']:+.2f}% | **{_hx['tYi']:.1f}** | {_hx['vr']:.2f}x | {_hx['il']:+,.0f} ({_hx['iYi']:+.1f}億) | {_hx['s']} | {_hx['sl']} |")
+
+    md += [
+        f"\n## 19｜個股資金流入深度分析 × 三刀流剛突破 240MA 起漲雷達（{trade_dt}）",
+        f"- **💸 個股資金流入統計**：全市場符合資金流入條件共 `{stock_inflow_analysis['summary']['qualifiedCnt']}` 檔（價量×法人雙流入 `{stock_inflow_analysis['summary']['dualInflowCnt']}` 檔｜連 3 日以上流入 `{stock_inflow_analysis['summary']['consecInflowCnt']}` 檔｜Top 20 法人合計買超 **`{stock_inflow_analysis['summary']['top20InstiYi']:+.1f}` 億**）。\n",
+        "### 💸 個股資金流入 TOP 12（量價淨流入 × 法人買超金額 × 連續天數）\n",
+        "| # | 代號名稱 | 產業 | 資金定性 | 收盤(漲跌%) | 成交額(億) | 量價淨流(近5日) | 法人(億/佔比%) | 連流天數 | V21 |",
+        "| :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for _si_i, _si_x in enumerate((stock_inflow_analysis.get("top25") or [])[:12], 1):
+        md.append(
+            f"| {_si_i} | **{_si_x['c']} {_si_x['n']}** | {_si_x['i']} | {_si_x['inflowTag']} | {_si_x['p']} ({_si_x['ch']:+.2f}%) | "
+            f"{_si_x['tYi']:.1f} | **{_si_x['pvYi']:+.1f}億** (5日{_si_x['pv5Yi']:+.1f}) | **{_si_x['iYi']:+.1f}億** ({_si_x['iRatio']:.0f}%) | 價{_si_x['pvStk']}日/法{_si_x['iStk']}日 | {_si_x['s']} |"
+        )
+    md += [
+        f"\n### ⚔️ 三刀流剛突破 240MA 起漲分析（共 `{blade240_analysis['summary']['total']}` 檔｜三刀初成 `{blade240_analysis['summary']['trioFreshCnt']}`｜剛破240MA `{blade240_analysis['summary']['justCrossCnt']}`｜吸金共振 `{blade240_analysis['summary']['inflowDual240Cnt']}` 檔）\n",
+        "| # | 代號名稱 | 突破階段 | 距今突破 | 60K 240MA (乖離%) | 現價(漲跌%) | 資金流入(法人億) | 量比 | 建議買區 | 3%停損 |",
+        "| :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for _bi, _bx in enumerate((blade240_analysis.get("list") or [])[:15], 1):
+        _inf_tag = f"✅ {_bx['iYi']:+.1f}億" if _bx["hasInflow"] else f"觀察 {_bx['iYi']:+.1f}億"
+        md.append(
+            f"| {_bi} | **{_bx['c']} {_bx['n']}** | {_bx['stageLbl']} | {_bx['agoTxt']} | **{_bx['m240']}** ({_bx['b240']:+.2f}%) | "
+            f"{_bx['p']} ({_bx['ch']:+.2f}%) | {_inf_tag} | {_bx['vr']:.2f}x | {_bx['buyLow']}～{_bx['buyHigh']} | **{_bx['sl']}** |"
+        )
 
     with open(os.path.join(DATA_DIR, "V21_最新每日報告.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md))
