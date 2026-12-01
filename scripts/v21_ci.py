@@ -688,6 +688,16 @@ def build_push_digest(meta_out, stocks_list=None):
             v21 = st.get("s", st.get("v21", ""))
             t3_str.append(f"{i}.{c}{t.get('name','')} 現{px}/V21:{v21}/停損{sl}")
         lines.append("🏆 突破TOP3：" + "｜".join(t3_str))
+    # 大盤趨勢反轉提醒
+    mtr = m.get("marketTrendReversal") or {}
+    if mtr.get("label"):
+        lines.append(f"🧭 大盤趨勢反轉：{mtr.get('label')}（空翻多{mtr.get('bullTurnScore',0)}分／多翻空{mtr.get('bearTurnScore',0)}分）")
+    # 熱門股焦點
+    hs = m.get("hotStocks") or {}
+    hs_top = (hs.get("top20") or [])[:3]
+    if hs_top:
+        hs_s = "｜".join(f"{x['c']}{x['n']} {x['tYi']:.0f}億({x['ch']:+.1f}%·{x['hotTag']})" for x in hs_top)
+        lines.append(f"🔥 熱門股Top3(佔大盤{hs.get('summary',{}).get('top20SharePct',0)}%)：{hs_s}")
     # 資金連入 × 股價反轉買入提醒
     rev_hits = [s for s in (stocks_list or []) if isinstance(s.get("rv"), dict) and s["rv"].get("lv") == 2]
     rev_hits.sort(key=lambda x: (1 if x["rv"].get("inflow") else 0, x["rv"].get("sc", 0), x.get("s", 0)), reverse=True)
@@ -2573,6 +2583,231 @@ def build_sector_flow_analysis(stocks, daily_cache_mem, ph, trade_dt, ts_now):
     }
 
 
+
+def build_market_trend_reversal(tx_rw, tx_60m, otc_60m, taiex_bt, m_inst, tx_oi, p20, up_all, down_all, lu_all, trade_dt, ts_now):
+    """
+    V21.9.2 大盤雙向趨勢反轉提醒引擎（空翻多築底確認 × 多翻空做頭警戒）
+    整合日K均線結構、60分K MA240/三刀流、全市場廣度、三大法人/期貨籌碼與 MACD/KD 轉折。
+    """
+    cur = (taiex_bt or {}).get("current") or {}
+    rg_key = cur.get("regimeKey") or cur.get("rg") or "CONSOLIDATION"
+    c = float(cur.get("c") or (tx_rw[-1][4] if tx_rw else 0.0))
+    m5 = float(cur.get("m5") or c)
+    m5sl = float(cur.get("m5sl") or 0.0)
+    m20 = float(cur.get("m20") or c)
+    m20sl = float(cur.get("m20sl") or 0.0)
+    m60 = float(cur.get("m60") or c)
+    m240 = float(cur.get("m240") or c)
+
+    # 計算加權日K MACD 與 KD 轉折狀態
+    macd_bull_turn, macd_bear_turn = False, False
+    kd_bull_turn, kd_bear_turn = False, False
+    k_val, d_val = 50.0, 50.0
+    if tx_rw and len(tx_rw) >= 35:
+        cl = [float(r[4]) for r in tx_rw]
+        hi = [float(r[2]) for r in tx_rw]
+        lo = [float(r[3]) for r in tx_rw]
+        e12, e26 = ema(cl, 12), ema(cl, 26)
+        dif = [a - b for a, b in zip(e12, e26)]
+        dea = ema(dif, 9)
+        hist = [a - b for a, b in zip(dif, dea)]
+        if len(hist) >= 3:
+            macd_bull_turn = (hist[-1] > hist[-2]) and ((hist[-1] > 0 >= hist[-2]) or (hist[-2] < 0 and hist[-1] > hist[-2] * 0.78))
+            macd_bear_turn = (hist[-1] < hist[-2]) and ((hist[-1] < 0 <= hist[-2]) or (hist[-2] > 0 and hist[-1] < hist[-2] * 0.78))
+        kv, dv = 50.0, 50.0
+        kv_p, dv_p = 50.0, 50.0
+        for idx in range(max(8, len(cl) - 30), len(cl)):
+            kv_p, dv_p = kv, dv
+            l9, h9 = min(lo[idx - 8:idx + 1]), max(hi[idx - 8:idx + 1])
+            rsv = ((cl[idx] - l9) / (h9 - l9) * 100.0) if h9 > l9 else 50.0
+            kv = (2 / 3) * kv + (1 / 3) * rsv
+            dv = (2 / 3) * dv + (1 / 3) * kv
+        k_val, d_val = round(kv, 1), round(dv, 1)
+        kd_bull_turn = (kv > dv and kv <= 65 and (kv_p <= dv_p or kv > kv_p + 2.0))
+        kd_bear_turn = (kv < dv and kv >= 40 and (kv_p >= dv_p or kv < kv_p - 2.0))
+
+    tw_tot = float((m_inst or {}).get("twse", {}).get("tot") or 0.0)
+    tw_f = float((m_inst or {}).get("twse", {}).get("f") or 0.0)
+    oi_net = (tx_oi or {}).get("net")
+    k60_above240 = bool(tx_60m and tx_60m.get("above240"))
+    k60_dir = int((tx_60m or {}).get("dir") or 0)
+    k60_m240 = float((tx_60m or {}).get("m240") or 0.0)
+
+    # 1. 空翻多反轉（5項檢核，滿分100）
+    b1 = (c >= m20) or (m240 > 0 and c >= m240 and c >= m5)
+    b2 = (c >= m5 and m5sl > 0) or (k60_dir == 1) or k60_above240
+    b3 = (p20 >= 15.0) and (up_all > down_all)
+    b4 = (tw_tot > 0) or (tw_f > 30.0)
+    b5 = macd_bull_turn or kd_bull_turn
+    bull_checks = [
+        {"id": "ma", "label": f"重返關鍵均線（月線 {m20:,.0f} / 年線 {m240:,.0f}）", "ok": b1, "w": 25, "now": f"收盤 {c:,.1f}"},
+        {"id": "k60", "label": "短線 5MA 翻揚或站上 60分K 240MA", "ok": b2, "w": 20, "now": f"5MA斜率 {m5sl:+.2f}%｜60K {k60_m240:,.0f}" if k60_m240 else f"5MA斜率 {m5sl:+.2f}%"},
+        {"id": "br", "label": "廣度脫離冰點（站20MA ≥ 15% 且漲大於跌）", "ok": b3, "w": 20, "now": f"站20MA {p20}%｜漲{up_all}/跌{down_all}"},
+        {"id": "chip", "label": "上市法人止賣轉買（淨額 > 0 億）", "ok": b4, "w": 15, "now": f"三大法人 {tw_tot:+.1f}億（外{tw_f:+.1f}億）"},
+        {"id": "osc", "label": "日K動能翻揚（MACD翻揚或KD低檔轉強）", "ok": b5, "w": 20, "now": f"KD({k_val}/{d_val})"},
+    ]
+    bull_score = sum(x["w"] for x in bull_checks if x["ok"])
+    bull_cnt = sum(1 for x in bull_checks if x["ok"])
+
+    # 2. 多翻空反轉（5項檢核，滿分100）
+    s1 = (c < m20) or (m20sl < 0) or (m240 > 0 and c < m240)
+    s2 = (c < m5 and m5sl < 0) or (k60_dir == -1) or (tx_60m is not None and not k60_above240)
+    s3 = (p20 < 38.0) or (down_all > up_all * 1.35)
+    s4 = (tw_tot <= -150.0) or (oi_net is not None and oi_net <= -35000)
+    s5 = macd_bear_turn or kd_bear_turn
+    bear_checks = [
+        {"id": "ma", "label": f"跌破月線（{m20:,.0f}）或月線斜率下彎", "ok": s1, "w": 25, "now": f"月線斜率 {m20sl:+.2f}%｜收盤 {c:,.1f}"},
+        {"id": "k60", "label": "跌破 5MA 下彎或失守 60分K 240MA", "ok": s2, "w": 20, "now": f"5MA {m5:,.0f} ({m5sl:+.2f}%)"},
+        {"id": "br", "label": "全市場廣度背離／急縮（站20MA < 38%）", "ok": s3, "w": 20, "now": f"站20MA {p20}%｜跌{down_all}家"},
+        {"id": "chip", "label": "法人籌碼大提款（≤ -150億 或空單偏重）", "ok": s4, "w": 20, "now": f"法人 {tw_tot:+.1f}億" + (f"｜期貨{oi_net:,}" if oi_net is not None else "")},
+        {"id": "osc", "label": "日K動能轉弱（MACD翻黑或KD死叉）", "ok": s5, "w": 15, "now": f"KD({k_val}/{d_val})"},
+    ]
+    bear_score = sum(x["w"] for x in bear_checks if x["ok"])
+    bear_cnt = sum(1 for x in bear_checks if x["ok"])
+
+    in_bear_zone = rg_key in ("CRASH_ALERT", "BEAR_DEFENSE")
+    if in_bear_zone:
+        if bull_score >= 65 or bull_cnt >= 4:
+            sig, lbl_t, lv, cls = "BULL_REVERSAL", "🚀 大盤空翻多反轉確認", "ok", "b-up"
+            adv = f"大盤已滿足 {bull_cnt}/5 項翻多條件（{bull_score}分），空頭慣性正式扭轉！可分批回補「資金連入×雙流×反轉」領漲股，防守點看 {min(m5, m240):,.0f}。"
+        elif bull_score >= 40 or bull_cnt >= 2:
+            sig, lbl_t, lv, cls = "BULL_PREP", "🌱 大盤築底翻多醞釀中", "warn", "b-amber"
+            adv = f"已亮起 {bull_cnt}/5 項右側翻多訊號（{bull_score}分），尚未全面確認前維持輕倉試單，待重返 {max(m20, m240):,.0f} 且法人轉買再放大部位。"
+        else:
+            sig, lbl_t, lv, cls = "BEAR_REVERSAL", "🚨 大盤空頭慣性未改・嚴防續跌", "danger", "b-down"
+            adv = f"目前空頭壓力高達 {bear_score} 分（{bear_cnt}/5項偏空），切忌左側接刀；等待站回 5MA ({m5:,.0f}) 並翻揚且站月線廣度突破 15%。"
+    else:
+        if bear_score >= 65 or bear_cnt >= 4:
+            sig, lbl_t, lv, cls = "BEAR_REVERSAL", "🚨 大盤多翻空反轉警報", "danger", "b-down"
+            adv = f"高檔已觸發 {bear_cnt}/5 項翻空警示（{bear_score}分）！立即將總倉位降至防禦水位，破 60分K 20MA 或 3% 停損標的果斷獲利了結。"
+        elif bear_score >= 40 or bear_cnt >= 2:
+            sig, lbl_t, lv, cls = "BEAR_PREP", "⚠️ 大盤高檔轉弱警戒", "warn", "b-amber"
+            adv = f"出現 {bear_cnt}/5 項轉弱徵兆（{bear_score}分），勿再盲目追高；嚴守月線 {m20:,.0f} 防守線，汰弱留強。"
+        else:
+            sig, lbl_t, lv, cls = "TREND_HOLD", "✅ 多頭趨勢延續・尚無反轉警報", "ok", "b-cyan"
+            adv = f"大盤多頭結構穩固（翻空警訊僅 {bear_cnt}/5 項），可依位階倉位上限抱牢強勢股，月線 {m20:,.0f} 為主要波段防守線。"
+
+    return {
+        "tradeDate": trade_dt,
+        "syncedAt": ts_now,
+        "regimeKey": rg_key,
+        "signal": sig,
+        "label": lbl_t,
+        "level": lv,
+        "badgeCls": cls,
+        "bullTurnScore": bull_score,
+        "bullTurnCount": bull_cnt,
+        "bearTurnScore": bear_score,
+        "bearTurnCount": bear_cnt,
+        "confirmLine": round(max(m20, m240) if in_bear_zone else m20, 1),
+        "warnLine": round(min(m20, m240) if not in_bear_zone else m240, 1),
+        "actionAdvice": adv,
+        "bullChecks": bull_checks,
+        "bearChecks": bear_checks,
+    }
+
+
+def build_hot_stocks_analysis(stocks, total_turnover_yi, trade_dt, ts_now):
+    """
+    V21.9.2 全市場熱門股多維度分析引擎
+    涵蓋：成交金額吸金王(億)、爆量量比異動、法人搶籌核心、誘多出貨避雷與資金集中度體檢。
+    """
+    eq = [s for s in stocks if s.get("tp") == "股票" and s.get("ind") != "ETF" and s.get("lots", 0) >= 300]
+    if not eq:
+        eq = [s for s in stocks if s.get("ind") != "ETF"]
+
+    enriched = []
+    for s in eq:
+        t_yi = round((s["price"] * s["lots"] * 1000.0) / 1e8, 2)
+        i_yi = round((s["il"] * s["price"] * 1000.0) / 1e8, 2)
+        vr = float(s.get("vr") or 1.0)
+        chg = float(s.get("chg") or 0.0)
+        v21 = float(s.get("v21") or 50.0)
+        bias20 = float(s.get("bias20") or 0.0)
+        zd = int(s.get("zhu_dir", 1 if s.get("zhu") else 0))
+        bd = int(s.get("b60_dir", 1 if s.get("b60") else 0))
+        rv = s.get("rv") if isinstance(s.get("rv"), dict) else None
+
+        # 綜合熱度分數（成交金額45% + 量比爆發25% + 振幅動能15% + 法人影響力15%）
+        hot_sc = round(
+            math.log1p(max(t_yi, 0.0) * 8.0) * 14.0
+            + min(vr, 8.0) * 4.2
+            + min(abs(chg), 10.0) * 1.9
+            + min(abs(i_yi), 25.0) * 1.25,
+            1,
+        )
+
+        # 熱門股多空體檢定位標籤
+        if rv and rv.get("lv") == 2:
+            h_tag, h_cls = "🔄 熱門反轉買點", "b-purple"
+            h_note = f"熱門焦點觸發股價反轉買入({rv.get('sc')}分)，防守 {s['sl']}"
+        elif zd == 1 and bd == 1 and s["il"] >= 0 and bias20 <= 6.5:
+            h_tag, h_cls = "🚀 熱門雙流領漲", "b-up"
+            h_note = f"雙流多頭＋法人偏多，回測均線可順勢追蹤（停損 {s['sl']}）"
+        elif chg >= 2.0 and s["il"] > 0 and i_yi >= 0.8:
+            h_tag, h_cls = "🔥 爆量法人真主流", "b-up"
+            h_note = f"量價齊揚獲法人買超 {i_yi:+.1f}億，主流吸金核心"
+        elif chg >= 2.0 and (s["il"] < -300 or i_yi <= -1.5):
+            h_tag, h_cls = "⚠️ 拉高法人出貨", "b-amber"
+            h_note = f"股價上漲但法人反手賣超 {i_yi:+.1f}億，慎防當沖／隔日沖倒貨"
+        elif chg <= -2.5 and (s["il"] < 0 or vr >= 1.5):
+            h_tag, h_cls = "🚨 爆量下殺重災", "b-down"
+            h_note = f"帶量重挫 {chg:+.2f}%、法人 {i_yi:+.1f}億，嚴禁左手接刀"
+        elif chg < 0 and s["il"] > 0 and i_yi >= 1.0:
+            h_tag, h_cls = "💎 壓盤法人低接", "b-cyan"
+            h_note = f"震盪收黑但法人逆勢吸籌 {i_yi:+.1f}億，觀察止跌翻紅訊號"
+        elif bias20 >= 8.0:
+            h_tag, h_cls = "🌡️ 熱門乖離過熱", "b-amber"
+            h_note = f"距月線乖離 +{bias20:.1f}% 偏高，靜待拉回不追市價"
+        else:
+            h_tag, h_cls = "⚡ 當沖換手焦點", "b-muted"
+            h_note = f"成交 {t_yi:.1f}億（量比 {vr:.2f}x），多空分歧觀望方向"
+
+        enriched.append({
+            "c": s["code"], "n": s["name"], "m": s["mkt"], "i": s["ind"],
+            "p": s["price"], "ch": chg, "v": s["lots"], "vr": round(vr, 2),
+            "tYi": t_yi, "il": s["il"], "iYi": i_yi, "fl": s["fl"], "tl": s["tl"],
+            "rs": s["rs_rk"], "s": v21, "sl": s["sl"], "b": s["b60s"],
+            "z": s["zhu"], "zd": zd, "bd": bd, "rv": rv,
+            "hotScore": hot_sc, "hotTag": h_tag, "hotCls": h_cls, "hotNote": h_note,
+        })
+
+    top20 = sorted(enriched, key=lambda x: x["hotScore"], reverse=True)[:20]
+    by_turn = [x["c"] for x in sorted(enriched, key=lambda x: x["tYi"], reverse=True)[:15]]
+    by_spike = [x["c"] for x in sorted([x for x in enriched if x["tYi"] >= 1.0], key=lambda x: (x["vr"], x["tYi"]), reverse=True)[:15]]
+    by_insti = [x["c"] for x in sorted(enriched, key=lambda x: x["iYi"], reverse=True)[:15]]
+
+    top20_turn = round(sum(x["tYi"] for x in top20), 1)
+    top20_share = round(top20_turn / max(total_turnover_yi, 1.0) * 100.0, 1)
+    top20_insti = round(sum(x["iYi"] for x in top20), 1)
+    up_cnt = sum(1 for x in top20 if x["ch"] > 0)
+    dn_cnt = sum(1 for x in top20 if x["ch"] < 0)
+    bull_main_cnt = sum(1 for x in top20 if x["hotTag"] in ("🔥 爆量法人真主流", "🚀 熱門雙流領漲", "🔄 熱門反轉買點"))
+    trap_cnt = sum(1 for x in top20 if x["hotTag"] in ("⚠️ 拉高法人出貨", "🚨 爆量下殺重災"))
+    ind_cnt = {}
+    for x in top20:
+        ind_cnt[x["i"]] = ind_cnt.get(x["i"], 0) + 1
+    top_inds = [{"ind": k, "cnt": v} for k, v in sorted(ind_cnt.items(), key=lambda z: z[1], reverse=True)[:3]]
+
+    return {
+        "tradeDate": trade_dt,
+        "syncedAt": ts_now,
+        "summary": {
+            "top20TurnoverYi": top20_turn,
+            "top20SharePct": top20_share,
+            "top20InstiYi": top20_insti,
+            "upCnt": up_cnt,
+            "downCnt": dn_cnt,
+            "bullMainCnt": bull_main_cnt,
+            "trapCnt": trap_cnt,
+            "topIndustries": top_inds,
+        },
+        "top20": top20,
+        "byTurnover": by_turn,
+        "byVolumeSpike": by_spike,
+        "byInsti": by_insti,
+    }
+
 def lbl(sc):
     if sc >= 90: return ("極強勢", "優先觀察突破")
     if sc >= 85: return ("強勢", "主升段候選")
@@ -3132,6 +3367,10 @@ def main():
     ts_now = NOW_TW.strftime("%Y-%m-%d %H:%M")
     log("💰 執行 V21.9.0 台股版塊資金流出流入深度分析、連續流向偵測與各版塊 10 檔核心個股彙整...")
     sector_analysis = build_sector_flow_analysis(stocks, daily_cache_mem, ph, trade_dt, ts_now)
+    mkt_trend_rev = build_market_trend_reversal(tx_rw, tx_60m, otc_60m, taiex_bt, m_inst, tx_oi, p20, up_all, down_all, lu_all, trade_dt, ts_now)
+    hot_stocks_analysis = build_hot_stocks_analysis(stocks, sector_analysis.get("totalTurnoverYi", 1.0), trade_dt, ts_now)
+    log(f"  🧭 大盤趨勢反轉提醒：{mkt_trend_rev['label']}（空翻多 {mkt_trend_rev['bullTurnScore']}分 / 多翻空 {mkt_trend_rev['bearTurnScore']}分）")
+    log(f"  🔥 熱門股分析完成：Top20 佔大盤成交 {hot_stocks_analysis['summary']['top20SharePct']}%（真主流 {hot_stocks_analysis['summary']['bullMainCnt']} 檔 / 警戒背離 {hot_stocks_analysis['summary']['trapCnt']} 檔）")
     if sector_analysis.get("inflowSectors") and sector_analysis.get("outflowSectors"):
         _in0 = sector_analysis["inflowSectors"][0]
         _out0 = sector_analysis["outflowSectors"][0]
@@ -3211,6 +3450,8 @@ def main():
         "dualAlert": dual_bt,
         "marketRegime": taiex_bt,
         "sectorAnalysis": sector_analysis,
+        "marketTrendReversal": mkt_trend_rev,
+        "hotStocks": hot_stocks_analysis,
         "date": trade_dt,
         "generatedAt": f"{ts_now} ({us_impact['sessionLabel']})",
         "sampleCount": len(stocks),
@@ -3453,6 +3694,17 @@ def main():
         for al in taiex_bt.get("riskAlerts", []):
             ic = "🚨" if al["level"] == "danger" else ("⚠️" if al["level"] == "warn" else "✅")
             md.append(f"- {ic} **[{al['tag']}] {al['title']}**：{al['detail']}")
+
+    md += [
+        f"\n## 18｜大盤趨勢反轉提醒 × 全市場熱門股深度分析（{trade_dt}）",
+        f"- **🧭 大盤趨勢反轉判定**：**`{mkt_trend_rev['label']}`**（空翻多訊號 `{mkt_trend_rev['bullTurnScore']}/100`｜多翻空警戒 `{mkt_trend_rev['bearTurnScore']}/100`｜關鍵確認線 `{mkt_trend_rev['confirmLine']:,.1f}`｜防守警戒線 `{mkt_trend_rev['warnLine']:,.1f}`）。",
+        f"- **操作指引**：{mkt_trend_rev['actionAdvice']}",
+        f"- **🔥 熱門股資金集中度**：Top 20 熱門股合計成交 **`{hot_stocks_analysis['summary']['top20TurnoverYi']:.1f}` 億**（佔全市場 **`{hot_stocks_analysis['summary']['top20SharePct']}%`**），法人淨額 `{hot_stocks_analysis['summary']['top20InstiYi']:+.1f}` 億；真主流 `{hot_stocks_analysis['summary']['bullMainCnt']}` 檔 vs. 誘多／下殺警戒 `{hot_stocks_analysis['summary']['trapCnt']}` 檔。\n",
+        "| # | 代號名稱 | 產業 | 熱門定位 | 收盤 | 漲跌 | 成交額(億) | 量比 | 法人(張/億) | V21 | 3%停損 |",
+        "| :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for _hi, _hx in enumerate((hot_stocks_analysis.get("top20") or [])[:12], 1):
+        md.append(f"| {_hi} | **{_hx['c']} {_hx['n']}** | {_hx['i']} | {_hx['hotTag']} | {_hx['p']} | {_hx['ch']:+.2f}% | **{_hx['tYi']:.1f}** | {_hx['vr']:.2f}x | {_hx['il']:+,.0f} ({_hx['iYi']:+.1f}億) | {_hx['s']} | {_hx['sl']} |")
 
     with open(os.path.join(DATA_DIR, "V21_最新每日報告.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md))
