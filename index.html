@@ -239,6 +239,21 @@ input[type=range].ind-slider { width: 105px; accent-color: var(--cyan); vertical
 .rev-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; margin-bottom: 9px; font-size: 11.5px; }
 .rev-box.strong { border-color: rgba(192,132,252,.72); background: linear-gradient(135deg, rgba(168,85,247,.14), rgba(239,68,68,.08)); }
 .rev-box.watch { border-color: rgba(245,158,11,.55); background: rgba(245,158,11,.08); }
+.alert-mkt-rev-bull { background: linear-gradient(90deg, rgba(239,68,68,.24), rgba(249,115,22,.14)); border: 1.5px solid rgba(239,68,68,.75); }
+.alert-mkt-rev-bear { background: linear-gradient(90deg, rgba(34,197,94,.24), rgba(16,185,129,.12)); border: 1.5px solid rgba(34,197,94,.75); }
+.alert-mkt-rev-warn { background: linear-gradient(90deg, rgba(245,158,11,.22), rgba(234,179,8,.10)); border: 1.5px solid rgba(245,158,11,.68); }
+.trev-box { background: rgba(15,22,35,.94); border: 1px solid var(--border); border-radius: 10px; padding: 10px 11px; margin: 9px 0; }
+.trev-box.bull { border-color: rgba(239,68,68,.6); background: linear-gradient(135deg, rgba(38,16,22,.92), rgba(15,22,35,.95)); }
+.trev-box.bear { border-color: rgba(34,197,94,.6); background: linear-gradient(135deg, rgba(14,34,26,.92), rgba(15,22,35,.95)); }
+.trev-box.warn { border-color: rgba(245,158,11,.55); background: linear-gradient(135deg, rgba(35,26,14,.92), rgba(15,22,35,.95)); }
+.trev-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.trev-col { background: #0b111c; border: 1px solid var(--border); border-radius: 8px; padding: 8px 9px; font-size: 11px; }
+.trev-bar { height: 7px; border-radius: 99px; background: #1e293b; overflow: hidden; margin: 5px 0 7px; }
+.trev-fill-bull { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #f97316, #ef4444); transition: width .25s; }
+.trev-fill-bear { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #10b981, #22c55e); transition: width .25s; }
+.trev-chk { display: flex; justify-content: space-between; gap: 6px; padding: 3px 0; border-bottom: 1px dashed rgba(36,48,68,.55); font-size: 10.8px; }
+.trev-chk:last-child { border-bottom: none; }
+@media (max-width: 760px) { .trev-grid { grid-template-columns: 1fr; } }
 .dual-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; margin-bottom: 9px; font-size: 11.5px; }
 .dual-box.bull { border-color: rgba(239,68,68,.65); background: rgba(239,68,68,.09); }
 .dual-box.bear { border-color: rgba(34,197,94,.65); background: rgba(34,197,94,.09); }
@@ -414,6 +429,7 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
     <div class="alert-banner alert-sl" id="portfolioAlertBanner" style="display:none;"></div>
     <div class="alert-banner alert-dual-bull" id="dualWatchAlertBanner" style="display:none;"></div>
     <div class="alert-banner alert-rebound-ready" id="reboundAlertBanner" style="display:none;"></div>
+    <div class="alert-banner alert-mkt-rev-warn" id="mktTrendRevBanner" style="display:none;"></div>
     <div class="alert-banner alert-rev-buy" id="revBuyAlertBanner" style="display:none;"></div>
 
     <div class="alert-banner" id="topAlertBanner">
@@ -446,6 +462,7 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
         </div>
       </div>
       <div class="regime-lv-grid" id="regimeLevelsGrid"></div>
+      <div id="marketTrendRevBox"></div>
       <div id="reboundWatchBox" style="display:none;"></div>
       <div class="ralert-list" id="regimeAlertsList"></div>
     </div>
@@ -491,12 +508,21 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
     <div class="deep-toggle-bar" id="btnToggleOvDeep">
       <div>
         <strong style="font-size:13px;" id="ovDeepTitle">📂 展開深度體檢與圖表</strong>
-        <div class="muted" style="font-size:11px;margin-top:1px;">資金板塊 TOP3 速覽｜近30日趨勢｜五大構面｜評分分布｜警訊策略回測</div>
+        <div class="muted" style="font-size:11px;margin-top:1px;">熱門股 TOP5 速覽｜資金板塊 TOP3｜近30日趨勢｜五大構面｜評分分布｜警訊回測</div>
       </div>
       <span class="badge b-cyan" id="ovDeepToggleBadge">點擊展開 ▼</span>
     </div>
 
     <div class="deep-panel" id="ovDeepWrap">
+      <!-- V21.9.2 Hot Stocks Quick Preview Card -->
+      <div class="card" id="ovHotStocksCard">
+        <div class="card-hdr">
+          <div class="card-title">🔥 今日熱門股 TOP5 速覽（吸金焦點 × 法人動向） <span class="badge b-amber" id="ovHotMetaBadge">計算中...</span></div>
+          <button class="btn btn-primary btn-sm" onclick="jumpToHotStocks()">完整熱門股深度分析 →</button>
+        </div>
+        <div class="tbl-wrap tbl-sticky-first" id="ovHotPreviewBox"></div>
+      </div>
+
       <!-- V21.9.0 Sector Capital Flow Quick Preview Card -->
       <div class="card" id="ovSectorFlowCard">
         <div class="card-hdr">
@@ -578,6 +604,35 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
 
   <!-- ==================== TAB 3: TOP10 & FLOWS ==================== -->
   <section id="tab-top10" class="tab-pane">
+    <!-- V21.9.2 Hot Stocks Multi-Dimensional Analysis Card -->
+    <div class="card" id="hotStocksCard">
+      <div class="card-hdr">
+        <div class="card-title">🔥 全市場熱門股深度分析 <span class="badge b-amber" id="hotStocksMetaBadge">分析中...</span></div>
+        <div class="filter-bar" id="hotStockTabs" style="margin-bottom:0;">
+          <button class="fchip active" data-hmode="hot">🔥 綜合熱度榜</button>
+          <button class="fchip" data-hmode="turnover">💰 成交金額(億)</button>
+          <button class="fchip" data-hmode="spike">💥 爆量量比</button>
+          <button class="fchip" data-hmode="insti">🏦 法人搶籌</button>
+          <button class="fchip" data-hmode="trap">⚠️ 誘多/避雷</button>
+        </div>
+      </div>
+      <div class="sec-sum-strip" id="hotStocksSummary"></div>
+      <div class="muted" style="font-size:11px;margin-bottom:7px;" id="hotStocksNote"></div>
+      <div class="tbl-wrap tbl-sticky-second">
+        <table>
+          <thead>
+            <tr>
+              <th class="c">#</th><th class="l">代號名稱</th><th class="l">熱門定位</th>
+              <th>現價 / 漲跌%</th><th>成交額(億) / 張數</th><th class="c">量比</th>
+              <th>法人(張/億)</th><th>外資 / 投信</th><th class="c">雙流 / 反轉</th>
+              <th>3%停損</th><th class="l">熱門股操作評析</th>
+            </tr>
+          </thead>
+          <tbody id="hotStocksBody"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="card">
       <div class="card-hdr">
         <div class="card-title">🏆 突破機率 TOP3 焦點卡（含籌碼背離與乖離自動檢核）</div>
@@ -838,6 +893,7 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
         <button class="fchip" data-qf="dual_bear" id="scrDualBearChip">🔻 看跌雙流</button>
         <button class="fchip" data-qf="rev_buy" id="scrRevBuyChip">🔄 反轉買入</button>
         <button class="fchip" data-qf="inflow_dual" id="scrInflowDualChip">💰 連入×雙流</button>
+        <button class="fchip" data-qf="hot_stock" id="scrHotStockChip">🔥 熱門股</button>
         <button class="fchip" data-qf="dual">✅ 全雙流多頭</button>
         <button class="fchip" data-qf="lowbias">🎯 低乖離雙流</button>
         <button class="fchip" data-qf="blade">⚔️ 三刀多頭</button>
@@ -1928,6 +1984,7 @@ async function loadCloudSectorFlow() {
     if (r && Array.isArray(r.inflowSectors) && r.inflowSectors.length) {
       appMeta.sectorAnalysis = r;
       renderOverviewSectorFlow();
+  renderHotStocksSection();
       if (activeTab === "sectors") { renderSectorFlowDeep(); drawSectorChart(); }
     }
   } catch (e) {}
@@ -2475,6 +2532,304 @@ function getStockMa240_60(s) {
   return { m240, b240 };
 }
 
+
+// ==================== V21.9.2 MARKET TREND REVERSAL ALERT ENGINE ====================
+let lastMktRevSignal = null;
+
+function computeLiveMarketTrendReversal(rg) {
+  const m = appMeta || DEFAULT_META;
+  const c = (rg && rg.current) ? rg.current : {};
+  const rw = computeLiveReboundWatch(rg);
+  const sb = computeSyncedBreadth();
+  const srv = m.marketTrendReversal || null;
+  const liveTx = m.taiex && m.taiex._live ? m.taiex._live : null;
+  const isLive = Boolean(liveTx && liveTx.p > 0);
+
+  const px = isLive ? Number(liveTx.p) : Number(c.c || (m.taiex && m.taiex.close) || 0);
+  const m5 = Number(rw.m5 || c.m5 || px);
+  const m5sl = Number(rw.m5sl || c.m5sl || 0);
+  const m20 = Number(c.m20 || px);
+  const m20sl = Number(c.m20sl || 0);
+  const m240 = Number(rw.m240 || c.m240 || (m.taiex && m.taiex.ma240) || 0);
+  const tx60 = (m.taiex && m.taiex.k60m) ? m.taiex.k60m : null;
+  const k60M240 = tx60 ? Number(tx60.m240 || 0) : 0;
+  const k60Above = k60M240 > 0 ? (px >= k60M240) : false;
+  const k60Dir = tx60 ? Number(tx60.dir || 0) : 0;
+
+  const abv20 = Number(sb.above20ma || 0);
+  const upCnt = Number(sb.up || 0);
+  const dnCnt = Number(sb.down || 0);
+  const twTot = Number((m.instiMarket && m.instiMarket.twseTotal) || 0);
+  const twF = Number((m.instiMarket && m.instiMarket.twseForeign) || 0);
+
+  // 技術指標動能（若雲端已有最新日K MACD/KD 判定則直接沿用，並結合盤中即時漲跌）
+  const srvBullOsc = srv && Array.isArray(srv.bullChecks) ? srv.bullChecks.find(x => x.id === "osc") : null;
+  const srvBearOsc = srv && Array.isArray(srv.bearChecks) ? srv.bearChecks.find(x => x.id === "osc") : null;
+  const ind13 = (m.indicators || []).find(x => x.id === "13");
+  const ind14 = (m.indicators || []).find(x => x.id === "14");
+  const txChg = isLive ? Number(liveTx.ch || 0) : Number((m.taiex && m.taiex.chg) || 0);
+  const oscBullOk = srvBullOsc ? Boolean(srvBullOsc.ok || (isLive && txChg >= 1.5)) : Boolean((ind13 && ind13.sc >= 2.5) || (ind14 && ind14.sc >= 1.5) || txChg >= 1.8);
+  const oscBearOk = srvBearOsc ? Boolean(srvBearOsc.ok || (isLive && txChg <= -1.5)) : Boolean((ind13 && ind13.sc <= 1.0) || (ind14 && ind14.sc <= 0.5) || txChg <= -1.8);
+  const oscNowTxt = (srvBullOsc && srvBullOsc.now) ? srvBullOsc.now : (ind14 ? ind14.note : `漲跌 ${fmtSigned(txChg, 2, "%")}`);
+
+  const b1 = (m20 > 0 && px >= m20) || (m240 > 0 && px >= m240 && px >= m5);
+  const b2 = (px >= m5 && m5sl > 0) || k60Dir === 1 || k60Above;
+  const b3 = abv20 >= 15.0 && upCnt > dnCnt;
+  const b4 = twTot > 0 || twF > 30;
+  const b5 = oscBullOk;
+
+  const bullChecks = [
+    { id: "ma", label: `重返關鍵均線（月線 ${fmtInt(m20)} / 年線 ${fmtInt(m240)}）`, ok: b1, w: 25, now: `現點 ${fmtNum(px, 1)}` },
+    { id: "k60", label: "短線 5MA 翻揚或站上 60分K 240MA", ok: b2, w: 20, now: `5MA斜率 ${fmtSigned(m5sl, 2, "%")}` + (k60M240 > 0 ? `｜60K ${fmtInt(k60M240)}` : "") },
+    { id: "br", label: "廣度脫離冰點（站20MA ≥ 15% 且漲大於跌）", ok: b3, w: 20, now: `站20MA ${abv20}%｜漲${fmtInt(upCnt)}/跌${fmtInt(dnCnt)}` },
+    { id: "chip", label: "上市法人止賣轉買（淨額 > 0 億）", ok: b4, w: 15, now: `三大法人 ${fmtSigned(twTot, 1, "億")}` },
+    { id: "osc", label: "日K動能翻揚（MACD翻揚／KD低檔轉強）", ok: b5, w: 20, now: oscNowTxt }
+  ];
+  const bullScore = bullChecks.reduce((a, x) => a + (x.ok ? x.w : 0), 0);
+  const bullCnt = bullChecks.filter(x => x.ok).length;
+
+  const s1 = (m20 > 0 && px < m20) || m20sl < 0 || (m240 > 0 && px < m240);
+  const s2 = (px < m5 && m5sl < 0) || k60Dir === -1 || (k60M240 > 0 && !k60Above);
+  const s3 = abv20 < 38.0 || dnCnt > upCnt * 1.35;
+  const s4 = twTot <= -150;
+  const s5 = oscBearOk;
+
+  const bearChecks = [
+    { id: "ma", label: `跌破月線（${fmtInt(m20)}）或月線斜率下彎`, ok: s1, w: 25, now: `月線斜率 ${fmtSigned(m20sl, 2, "%")}｜現點 ${fmtNum(px, 1)}` },
+    { id: "k60", label: "跌破 5MA 下彎或失守 60分K 240MA", ok: s2, w: 20, now: `5MA ${fmtInt(m5)} (${fmtSigned(m5sl, 2, "%")})` },
+    { id: "br", label: "全市場廣度背離／急縮（站20MA < 38%）", ok: s3, w: 20, now: `站20MA ${abv20}%｜跌${fmtInt(dnCnt)}家` },
+    { id: "chip", label: "法人籌碼大提款（≤ -150億）", ok: s4, w: 20, now: `三大法人 ${fmtSigned(twTot, 1, "億")}` },
+    { id: "osc", label: "日K動能轉弱（MACD翻黑／KD死叉）", ok: s5, w: 15, now: oscNowTxt }
+  ];
+  const bearScore = bearChecks.reduce((a, x) => a + (x.ok ? x.w : 0), 0);
+  const bearCnt = bearChecks.filter(x => x.ok).length;
+
+  const rgKey = c.regimeKey || c.rg || "CONSOLIDATION";
+  const inBearZone = rgKey === "CRASH_ALERT" || rgKey === "BEAR_DEFENSE";
+  let signal, label, level, badgeCls, boxCls, bannerCls, actionAdvice;
+
+  if (inBearZone) {
+    if (bullScore >= 65 || bullCnt >= 4) {
+      signal = "BULL_REVERSAL"; label = "🚀 大盤空翻多反轉確認"; level = "ok"; badgeCls = "b-up"; boxCls = "bull"; bannerCls = "alert-mkt-rev-bull";
+      actionAdvice = `大盤已達標 ${bullCnt}/5 項翻多條件（${bullScore}分），空頭慣性正式翻轉！可分批回補「資金連入×雙流×反轉」強勢股，波段防守線 ${fmtInt(Math.min(m5, m240 || m5))}。`;
+    } else if (bullScore >= 40 || bullCnt >= 2) {
+      signal = "BULL_PREP"; label = "🌱 大盤築底翻多醞釀中"; level = "warn"; badgeCls = "b-amber"; boxCls = "warn"; bannerCls = "alert-mkt-rev-warn";
+      actionAdvice = `已亮起 ${bullCnt}/5 項右側翻多訊號（${bullScore}分），先以輕倉試單為主；待站穩 ${fmtInt(Math.max(m20, m240))} 且法人轉買再放大倉位。`;
+    } else {
+      signal = "BEAR_REVERSAL"; label = "🚨 大盤空頭趨勢未改・嚴防續跌"; level = "danger"; badgeCls = "b-down"; boxCls = "bear"; bannerCls = "alert-mkt-rev-bear";
+      actionAdvice = `空頭壓力達 ${bearScore} 分（${bearCnt}/5項偏空），嚴禁左側接刀；靜待重返 5MA (${fmtInt(m5)}) 翻揚且全市場站月線廣度突破 15%。`;
+    }
+  } else {
+    if (bearScore >= 65 || bearCnt >= 4) {
+      signal = "BEAR_REVERSAL"; label = "🚨 大盤多翻空反轉警報"; level = "danger"; badgeCls = "b-down"; boxCls = "bear"; bannerCls = "alert-mkt-rev-bear";
+      actionAdvice = `高檔已觸發 ${bearCnt}/5 項翻空警示（${bearScore}分）！建議立即收緊總倉位至防禦上限，破 60分K 20MA 或 3% 停損個股果斷減碼。`;
+    } else if (bearScore >= 40 || bearCnt >= 2) {
+      signal = "BEAR_PREP"; label = "⚠️ 大盤高檔轉弱警戒"; level = "warn"; badgeCls = "b-amber"; boxCls = "warn"; bannerCls = "alert-mkt-rev-warn";
+      actionAdvice = `出現 ${bearCnt}/5 項高檔轉弱徵兆（${bearScore}分），切勿追高；嚴守月線 ${fmtInt(m20)} 防守線並汰弱留強。`;
+    } else {
+      signal = "TREND_HOLD"; label = "✅ 多頭趨勢延續・無反轉警報"; level = "ok"; badgeCls = "b-cyan"; boxCls = ""; bannerCls = "";
+      actionAdvice = `大盤多頭結構健康（翻空警訊僅 ${bearCnt}/5 項），可依位階倉位上限抱牢主流股，月線 ${fmtInt(m20)} 為波段防守線。`;
+    }
+  }
+
+  return {
+    isLive,
+    syncStamp: isLive ? ("🟢 盤中即時 " + (lastLiveTick || "")) : ("📅 盤後同步 " + (c.dt || (m.taiex && m.taiex.date) || "")),
+    regimeKey: rgKey,
+    signal, label, level, badgeCls, boxCls, bannerCls,
+    bullScore, bullCnt, bearScore, bearCnt,
+    confirmLine: +(inBearZone ? Math.max(m20, m240) : m20).toFixed(1),
+    warnLine: +(inBearZone ? (m240 || m5) : Math.min(m20, m240 || m20)).toFixed(1),
+    actionAdvice,
+    bullChecks,
+    bearChecks
+  };
+}
+
+// ==================== V21.9.2 HOT STOCKS MULTI-DIMENSIONAL ANALYSIS ENGINE ====================
+let activeHotMode = "hot";
+
+function computeLiveHotStocksAnalysis() {
+  const { map: secMap } = getSectorInfoMap();
+  const eq = allStocks.filter(s => s.i !== "ETF" && Number(s.v || 0) >= 300);
+  const pool = eq.length >= 20 ? eq : allStocks.filter(s => s.i !== "ETF");
+  const totalTurnYi = pool.reduce((a, s) => a + (Number(s.p || 0) * Number(s.v || 0) * 1000) / 1e8, 0) || 1;
+
+  const enriched = pool.map(s => {
+    const p = Number(s.p || 0);
+    const v = Number(s.v || 0);
+    const ch = Number(s.ch || 0);
+    const vr = Number(s.vr || 1.0);
+    const il = Number(s.il || 0);
+    const tYi = +((p * v * 1000) / 1e8).toFixed(2);
+    const iYi = +((il * p * 1000) / 1e8).toFixed(2);
+    const refMa = (s.m20 && s.m20 > 0) ? s.m20 : (s.vw > 0 ? s.vw : p);
+    const bias = refMa > 0 ? +(((p / refMa) - 1) * 100).toFixed(1) : 0;
+    const ds = evalDualSignal(s);
+    const rv = evalReversalBuy(s, secMap[s.i] || null);
+
+    const hotScore = +(
+      Math.log1p(Math.max(tYi, 0) * 8) * 14.0 +
+      Math.min(vr, 8) * 4.2 +
+      Math.min(Math.abs(ch), 10) * 1.9 +
+      Math.min(Math.abs(iYi), 25) * 1.25
+    ).toFixed(1);
+
+    let hotTag = "⚡ 當沖換手焦點", hotCls = "b-muted";
+    let hotNote = `成交 ${fmtNum(tYi, 1)}億（量比 ${fmtNum(vr, 2)}x），多空換手觀察方向`;
+    let isMain = false, isTrap = false;
+
+    if (rv.lv === 2) {
+      hotTag = "🔄 熱門反轉買點"; hotCls = "b-purple"; isMain = true;
+      hotNote = `熱門焦點觸發反轉買入(${rv.sc}分)，買區 ${fmtNum(rv.buyLow)}~${fmtNum(rv.buyHigh)}`;
+    } else if (ds.state === "bull") {
+      hotTag = "🚀 熱門雙流領漲"; hotCls = "b-up"; isMain = true;
+      hotNote = `雙流多頭＋低/適中乖離，回測 60分K 20MA 順勢追蹤`;
+    } else if (ch >= 2.0 && il > 0 && iYi >= 0.8) {
+      hotTag = "🔥 爆量法人真主流"; hotCls = "b-up"; isMain = true;
+      hotNote = `量價齊揚獲法人買超 ${fmtSigned(iYi, 1, "億")}，吸金主流核心`;
+    } else if (ch >= 2.0 && (il < -300 || iYi <= -1.5)) {
+      hotTag = "⚠️ 拉高法人出貨"; hotCls = "b-amber"; isTrap = true;
+      hotNote = `股價拉高但法人大賣 ${fmtSigned(iYi, 1, "億")}，嚴防隔日沖誘多倒貨`;
+    } else if (ch <= -2.5 && (il < 0 || vr >= 1.5)) {
+      hotTag = "🚨 爆量下殺重災"; hotCls = "b-down"; isTrap = true;
+      hotNote = `帶量重挫 ${fmtSigned(ch, 2, "%")}、法人 ${fmtSigned(iYi, 1, "億")}，切勿接刀`;
+    } else if (ch < 0 && il > 0 && iYi >= 1.0) {
+      hotTag = "💎 壓盤法人低接"; hotCls = "b-cyan";
+      hotNote = `震盪收黑但法人逆勢吸籌 ${fmtSigned(iYi, 1, "億")}，留意翻紅轉折`;
+    } else if (bias >= 8.0) {
+      hotTag = "🌡️ 熱門乖離過熱"; hotCls = "b-amber"; isTrap = true;
+      hotNote = `距月線/成本乖離 +${bias.toFixed(1)}% 偏高，靜待拉回不追市價`;
+    }
+
+    return { s, tYi, iYi, vr, bias, ds, rv, hotScore, hotTag, hotCls, hotNote, isMain, isTrap };
+  });
+
+  const top20 = enriched.slice().sort((a, b) => b.hotScore - a.hotScore).slice(0, 20);
+  const top20Codes = new Set(top20.map(x => x.s.c));
+  const byTurnover = enriched.slice().sort((a, b) => b.tYi - a.tYi).slice(0, 15);
+  const bySpike = enriched.filter(x => x.tYi >= 1.0).sort((a, b) => (b.vr - a.vr) || (b.tYi - a.tYi)).slice(0, 15);
+  const byInsti = enriched.filter(x => x.iYi > 0).sort((a, b) => b.iYi - a.iYi).slice(0, 15);
+  const byTrap = enriched.filter(x => x.isTrap).sort((a, b) => b.tYi - a.tYi).slice(0, 15);
+
+  const top20Turn = +top20.reduce((a, x) => a + x.tYi, 0).toFixed(1);
+  const top20Share = +((top20Turn / totalTurnYi) * 100).toFixed(1);
+  const top20Insti = +top20.reduce((a, x) => a + x.iYi, 0).toFixed(1);
+  const upCnt = top20.filter(x => x.s.ch > 0).length;
+  const downCnt = top20.filter(x => x.s.ch < 0).length;
+  const mainCnt = top20.filter(x => x.isMain).length;
+  const trapCnt = top20.filter(x => x.isTrap).length;
+
+  const indMap = {};
+  top20.forEach(x => { indMap[x.s.i] = (indMap[x.s.i] || 0) + 1; });
+  const topInds = Object.keys(indMap).map(k => ({ ind: k, cnt: indMap[k] })).sort((a, b) => b.cnt - a.cnt).slice(0, 3);
+
+  return {
+    syncedAt: lastLiveTick ? ("🟢 盤中即時 " + lastLiveTick) : ("📅 盤後同步 " + (appMeta.taiex ? appMeta.taiex.date : "")),
+    summary: { top20Turn, top20Share, top20Insti, upCnt, downCnt, mainCnt, trapCnt, topInds },
+    top20, top20Codes, byTurnover, bySpike, byInsti, byTrap
+  };
+}
+
+function jumpToHotStocks(mode = "hot") {
+  activeHotMode = mode;
+  switchTab("top10");
+  setTimeout(() => {
+    const el = document.getElementById("hotStocksCard");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 90);
+}
+
+function renderHotStocksSection() {
+  const hs = computeLiveHotStocksAnalysis();
+  const sm = hs.summary;
+
+  const scrHotChip = document.getElementById("scrHotStockChip");
+  if (scrHotChip) scrHotChip.textContent = `🔥 熱門股 (${hs.top20.length})`;
+
+  // 1. Overview compact TOP5 preview
+  const ovBadge = document.getElementById("ovHotMetaBadge");
+  const ovBox = document.getElementById("ovHotPreviewBox");
+  if (ovBadge) ovBadge.textContent = `Top20 吸金 ${fmtNum(sm.top20Turn, 0)}億 (${sm.top20Share}%)｜${hs.syncedAt}`;
+  if (ovBox) {
+    ovBox.innerHTML = `
+      <table>
+        <thead><tr><th class="l">熱門股</th><th class="l">熱門定位</th><th>現價 / 漲跌</th><th>成交額(億)</th><th>量比</th><th>法人(張)</th><th class="c">雙流/反轉</th></tr></thead>
+        <tbody>${hs.top20.slice(0, 5).map(({ s, tYi, vr, ds, rv, hotTag, hotCls }) => `
+          <tr class="clickable" onclick="openStockChart('${s.c}')">
+            <td class="l"><strong>${s.c}</strong> ${s.n} <span class="muted" style="font-size:10px;">${s.i}</span></td>
+            <td class="l"><span class="badge ${hotCls}" style="font-size:10px;">${hotTag}</span></td>
+            <td class="${chgCls(s.ch)}"><strong>${fmtNum(s.p)}</strong> <span style="font-size:10.5px;">(${fmtSigned(s.ch, 2, "%")})</span></td>
+            <td><strong>${fmtNum(tYi, 1)}億</strong></td>
+            <td class="${vr >= 1.5 ? 'amber' : ''}">${fmtNum(vr, 2)}x</td>
+            <td class="${chgCls(s.il)}">${fmtSigned(s.il, 0)}</td>
+            <td class="c">${rv.active ? `<span class="badge ${rv.cls}">${rv.lv === 2 ? "🔄反轉買" : "⚡觀察"}</span>` : `<span class="badge ${ds.cls}">${ds.label}</span>`}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>`;
+  }
+
+  // 2. Flagship Hot Stocks Analysis Card inside TAB 3
+  const metaBadge = document.getElementById("hotStocksMetaBadge");
+  const sumEl = document.getElementById("hotStocksSummary");
+  const noteEl = document.getElementById("hotStocksNote");
+  const bodyEl = document.getElementById("hotStocksBody");
+  if (!bodyEl) return;
+
+  document.querySelectorAll("#hotStockTabs .fchip").forEach(b => b.classList.toggle("active", b.dataset.hmode === activeHotMode));
+
+  if (metaBadge) metaBadge.textContent = `${hs.syncedAt}｜Top20 佔成交 ${sm.top20Share}%`;
+  if (sumEl) {
+    const indStr = sm.topInds.map(x => `${x.ind}(${x.cnt})`).join("、") || "—";
+    sumEl.innerHTML = [
+      `<div class="sec-sum-cell"><div class="muted">💰 Top20 熱門吸金額</div><div style="font-size:13.5px;font-weight:900;">${fmtNum(sm.top20Turn, 1)} 億 <span class="cyan">(${sm.top20Share}%)</span></div><div class="muted" style="font-size:10px;">${sm.top20Share >= 35 ? "資金高度集中主流" : "資金分散輪動"}</div></div>`,
+      `<div class="sec-sum-cell"><div class="muted">🏦 熱門股法人動向</div><div style="font-size:13.5px;font-weight:900;" class="${chgCls(sm.top20Insti)}">${fmtSigned(sm.top20Insti, 1, " 億")}</div><div class="muted" style="font-size:10px;">紅盤 ${sm.upCnt} 檔 / 黑盤 ${sm.downCnt} 檔</div></div>`,
+      `<div class="sec-sum-cell"><div class="muted">🧭 熱門主戰場族群</div><div style="font-size:12.5px;font-weight:900;color:#fbbf24;white-space:normal;">${indStr}</div><div class="muted" style="font-size:10px;">Top20 最集中產業</div></div>`,
+      `<div class="sec-sum-cell"><div class="muted">⚖️ 真主流 vs. 避雷</div><div style="font-size:13.5px;font-weight:900;"><span class="up">真主流 ${sm.mainCnt}</span> / <span class="down">警戒 ${sm.trapCnt}</span></div><div class="muted" style="font-size:10px;">防追高與誘多出貨濾網</div></div>`
+    ].join("");
+  }
+
+  let viewRows = hs.top20.slice(0, 15);
+  let modeDesc = "依成交額(億)、爆量量比、股價振幅與法人買賣超綜合評比前 15 大熱門股，自動標註真主流與拉高出貨警訊。";
+  if (activeHotMode === "turnover") {
+    viewRows = hs.byTurnover;
+    modeDesc = "依估計成交金額（億元）由高至低排行，鎖定全市場大資金與權值主戰場。";
+  } else if (activeHotMode === "spike") {
+    viewRows = hs.bySpike;
+    modeDesc = "依成交量比（VR，限定成交額 ≥ 1 億）由高至低排行，捕捉盤面突發爆量異動股。";
+  } else if (activeHotMode === "insti") {
+    viewRows = hs.byInsti;
+    modeDesc = "依三大法人買超估計金額（億元）排行，篩選獲得法人真金白銀掃貨之熱門主流股。";
+  } else if (activeHotMode === "trap") {
+    viewRows = hs.byTrap;
+    modeDesc = "警示區：篩出高交投但出現「拉高法人出貨」、「爆量下殺重災」或「乖離過熱」之高風險熱門股，切忌盲目追高！";
+  }
+  if (noteEl) noteEl.textContent = "📌 " + modeDesc;
+
+  if (!viewRows.length) {
+    bodyEl.innerHTML = '<tr><td colspan="11" class="c muted" style="padding:16px;">目前此頁籤尚無符合條件之熱門股。</td></tr>';
+    return;
+  }
+
+  bodyEl.innerHTML = viewRows.map((x, idx) => {
+    const { s, tYi, iYi, vr, ds, rv, hotTag, hotCls, hotNote } = x;
+    const sigHtml = (rv.active ? `<span class="badge ${rv.cls}" style="font-size:9.5px;">${rv.lv === 2 ? "🔄反轉買" : "⚡反轉觀"} ${rv.sc}</span> ` : "") + `<span class="badge ${ds.cls}" style="font-size:9.5px;">${ds.label}</span>`;
+    return `<tr class="clickable" onclick="openStockChart('${s.c}')">
+      <td class="c">${idx + 1}</td>
+      <td class="l"><strong>${s.c}</strong> ${s.n} <span class="badge ${scoreTier(s.s).cls}" style="font-size:9.5px;">${s.s}</span><div class="muted" style="font-size:9.5px;">${s.i}｜RS ${s.rs}</div></td>
+      <td class="l"><span class="badge ${hotCls}" style="font-size:10px;">${hotTag}</span></td>
+      <td class="${chgCls(s.ch)}"><strong>${fmtNum(s.p)}</strong><div style="font-size:10px;">${fmtSigned(s.ch, 2, "%")}</div></td>
+      <td><strong>${fmtNum(tYi, 1)}億</strong><div class="muted" style="font-size:9.5px;">${fmtInt(s.v)}張</div></td>
+      <td class="c ${vr >= 1.8 ? 'amber' : ''}"><strong>${fmtNum(vr, 2)}x</strong></td>
+      <td class="${chgCls(s.il)}"><strong>${fmtSigned(s.il, 0)}</strong><div class="muted" style="font-size:9.5px;">${fmtSigned(iYi, 2, "億")}</div></td>
+      <td style="font-size:11px;"><span class="${chgCls(s.fl)}">${fmtSigned(s.fl, 0)}</span> / <span class="${chgCls(s.tl)}">${fmtSigned(s.tl, 0)}</span></td>
+      <td class="c">${sigHtml}</td>
+      <td class="down"><strong>${fmtNum(s.sl)}</strong></td>
+      <td class="l muted" style="font-size:10.5px;max-width:230px;white-space:normal;">${hotNote}</td>
+    </tr>`;
+  }).join("");
+}
+
 function renderMarketRegime() {
   const rg = (appMeta && appMeta.marketRegime && appMeta.marketRegime.current) ? appMeta.marketRegime : buildFallbackMarketRegime();
   const c = rg.current;
@@ -2516,6 +2871,62 @@ function renderMarketRegime() {
       `<div class="regime-lv-box"><div class="muted">2 年位階控倉實測</div><div style="font-size:13.5px;font-weight:900;margin-top:2px;">${ddTxt}</div><div class="muted" style="font-size:10px;">${ddSub}</div></div>`
     ].join("");
   }
+
+  // V21.9.2 大盤雙向趨勢反轉提醒（空翻多 × 多翻空 5 維即時同步）
+  const trev = computeLiveMarketTrendReversal(rg);
+  const trevBox = document.getElementById("marketTrendRevBox");
+  if (trevBox) {
+    const mkRows = (arr, isBull) => arr.map(ck => `
+      <div class="trev-chk">
+        <span>${ck.ok ? (isBull ? "🔴" : "🟢") : "⬜"} ${ck.label}</span>
+        <span class="muted" style="flex-shrink:0;">${ck.now}</span>
+      </div>`).join("");
+    trevBox.className = "trev-box " + (trev.boxCls || "");
+    trevBox.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        <div style="font-weight:900;font-size:12.5px;">🧭 大盤趨勢反轉提醒 <span class="badge ${trev.badgeCls}" style="margin-left:4px;">${trev.label}</span></div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:10.5px;">
+          <span class="muted">${trev.syncStamp}</span>
+          <button class="btn btn-sm" style="padding:2px 7px;" onclick="openStockChart('TAIEX','60m')">加權 60K →</button>
+        </div>
+      </div>
+      <div class="trev-grid">
+        <div class="trev-col">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong class="up">🚀 空翻多反轉動能 (${trev.bullCnt}/5)</strong>
+            <strong class="up">${trev.bullScore} / 100</strong>
+          </div>
+          <div class="trev-bar"><div class="trev-fill-bull" style="width:${trev.bullScore}%;"></div></div>
+          ${mkRows(trev.bullChecks, true)}
+        </div>
+        <div class="trev-col">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong class="down">🔻 多翻空反轉警戒 (${trev.bearCnt}/5)</strong>
+            <strong class="down">${trev.bearScore} / 100</strong>
+          </div>
+          <div class="trev-bar"><div class="trev-fill-bear" style="width:${trev.bearScore}%;"></div></div>
+          ${mkRows(trev.bearChecks, false)}
+        </div>
+      </div>
+      <div style="font-size:11.5px;line-height:1.45;background:rgba(11,17,28,.7);padding:7px 9px;border-radius:7px;">
+        <strong>💡 趨勢反轉操作指引</strong>（確認線 <span class="cyan">${fmtInt(trev.confirmLine)}</span>｜警戒線 <span class="amber">${fmtInt(trev.warnLine)}</span>）：${trev.actionAdvice}
+      </div>`;
+  }
+  const trevBanner = document.getElementById("mktTrendRevBanner");
+  if (trevBanner) {
+    if (trev.signal !== "TREND_HOLD") {
+      trevBanner.style.display = "flex";
+      trevBanner.className = "alert-banner " + (trev.bannerCls || "alert-mkt-rev-warn");
+      const ico = trev.signal === "BULL_REVERSAL" ? "🚀" : (trev.signal === "BULL_PREP" ? "🌱" : (trev.signal === "BEAR_REVERSAL" ? "🚨" : "⚠️"));
+      trevBanner.innerHTML = `<div style="font-size:18px;">${ico}</div><div><strong>大盤趨勢反轉提醒｜${trev.label}</strong>（空翻多 ${trev.bullScore}分・多翻空 ${trev.bearScore}分｜${trev.syncStamp}）：${trev.actionAdvice} <button class="btn btn-sm" style="margin-left:5px;padding:2px 7px;" onclick="document.getElementById('marketTrendRevBox').scrollIntoView({behavior:'smooth',block:'center'})">檢視 5 維明細 ↓</button></div>`;
+    } else {
+      trevBanner.style.display = "none";
+    }
+  }
+  if (lastMktRevSignal && lastMktRevSignal !== trev.signal && trev.isLive) {
+    toast(`🧭 大盤趨勢反轉燈號切換：${trev.label}！`);
+  }
+  lastMktRevSignal = trev.signal;
 
   // 右側轉折抄底三燈號即時同步重算 (支援盤中即時報價與雲端盤後雙同步)
   const liveRw = computeLiveReboundWatch(rg);
@@ -3622,6 +4033,7 @@ function renderSectorFlowDeep() {
 }
 
 function renderTop10AndFlows() {
+  renderHotStocksSection();
   document.getElementById("top3Cards").innerHTML = (appMeta.top3 || []).map((t, i) => {
     const s = stockMap[t.code] || allStocks[i];
     if (!s) return "";
@@ -4482,6 +4894,10 @@ function getFilteredStocks() {
       if (!(isSectorConsecInflow(_sec) || _topIn)) return false;
       if (!(_ds.state === "bull" || _ds.state === "bull_watch" || isDual)) return false;
     }
+    if (scrFilter === "hot_stock") {
+      const _hs = computeLiveHotStocksAnalysis();
+      if (!_hs.top20Codes.has(s.c)) return false;
+    }
     if (scrFilter === "dual" && !isDual) return false;
     if (scrFilter === "lowbias" && !(isDual && bias <= 5.0)) return false;
     if (scrFilter === "blade" && !(s.b && s.b.indexOf("三刀多頭") >= 0)) return false;
@@ -5013,7 +5429,10 @@ document.getElementById("btnCopySummary").addEventListener("click", () => {
   const sa = computeLiveSectorAnalysis();
   const inTop = (sa.inflowSectors || []).slice(0, 2).map(x => `${x.ind}(${fmtSigned(x.pvYi,0,"億")}/連${x.priceStreak > 0 ? x.priceStreak + "入" : Math.abs(x.priceStreak) + "出"})`).join("、");
   const outTop = (sa.outflowSectors || []).slice(0, 2).map(x => `${x.ind}(${fmtSigned(x.pvYi,0,"億")}/連${x.priceStreak < 0 ? Math.abs(x.priceStreak) + "出" : x.priceStreak + "入"})`).join("、");
-  const rwLine = `廣度與站上20MA：漲 ${sb.up}/跌 ${sb.down}/漲停 ${sb.limitUp}｜站上20MA ${sb.above20ma}% (${sb.modeLabel})\n轉折抄底三燈號：${rw.passedCount}/3（${rw.checks.map((ck, i) => `${ck.ok ? "✅" : "⬜"}燈${i+1}`).join(" ")}｜${rw.syncStamp}）\n版塊流向：流入 ${inTop || "—"}｜流出 ${outTop || "—"}`;
+  const trevC = computeLiveMarketTrendReversal(rg);
+  const hsC = computeLiveHotStocksAnalysis();
+  const hotTop3 = hsC.top20.slice(0, 3).map(x => `${x.s.c}${x.s.n}(${fmtNum(x.tYi,0)}億/${fmtSigned(x.s.ch,1,"%")}·${x.hotTag})`).join("、");
+  const rwLine = `廣度與站上20MA：漲 ${sb.up}/跌 ${sb.down}/漲停 ${sb.limitUp}｜站上20MA ${sb.above20ma}% (${sb.modeLabel})\n大盤趨勢反轉：${trevC.label}（空翻多${trevC.bullScore}分／多翻空${trevC.bearScore}分）\n轉折抄底三燈號：${rw.passedCount}/3（${rw.checks.map((ck, i) => `${ck.ok ? "✅" : "⬜"}燈${i+1}`).join(" ")}｜${rw.syncStamp}）\n版塊流向：流入 ${inTop || "—"}｜流出 ${outTop || "—"}\n🔥 熱門股Top3(佔成交${hsC.summary.top20Share}%)：${hotTop3 || "—"}`;
   const k60Line = (m.taiex && m.taiex.k60m) ? `\n加權 60分K MA240：${fmtNum(m.taiex.k60m.m240, 1)} (${fmtSigned(m.taiex.k60m.b240, 2, "%")})` : "";
   const t3 = (m.top3 || []).map((t, i) => { const s = stockMap[t.code]; return s ? `${i+1}. ${s.c} ${s.n}｜V21 ${s.s}｜現價 ${s.p}｜停損 ${s.sl}｜法人 ${fmtSigned(s.il,0)}張` : ""; }).join("\n");
   const revTop3 = allStocks.filter(x => x.i !== "ETF").map(x => ({ s: x, rv: evalReversalBuy(x) })).filter(x => x.rv.active).sort((a, b) => (b.rv.lv - a.rv.lv) || (b.rv.sc - a.rv.sc)).slice(0, 3).map((x, i) => `${i+1}. ${x.s.c} ${x.s.n}｜${x.rv.tag}(${x.rv.sc}分)｜買區 ${fmtNum(x.rv.buyLow)}~${fmtNum(x.rv.buyHigh)}｜停損 ${fmtNum(x.rv.stopPx)}`).join("\n");
@@ -5039,6 +5458,12 @@ document.getElementById("inflowDualTabs").addEventListener("click", e => {
   if (!b || !b.dataset.idmode) return;
   activeInflowDualMode = b.dataset.idmode;
   renderInflowDualAnalysis(computeLiveSectorAnalysis());
+});
+document.getElementById("hotStockTabs").addEventListener("click", e => {
+  const b = e.target.closest(".fchip");
+  if (!b || !b.dataset.hmode) return;
+  activeHotMode = b.dataset.hmode;
+  renderHotStocksSection();
 });
 
 document.getElementById("btnClearStorage").addEventListener("click", async () => {
