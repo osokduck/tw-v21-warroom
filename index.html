@@ -235,6 +235,10 @@ input[type=range].ind-slider { width: 105px; accent-color: var(--cyan); vertical
 /* V21.5 Dual-Stream Bullish / Bearish Alert Banner & Traffic Lights */
 .alert-dual-bull { background: linear-gradient(90deg, rgba(239,68,68,.20), rgba(249,115,22,.12)); border: 1px solid rgba(239,68,68,.55); }
 .alert-dual-bear { background: linear-gradient(90deg, rgba(34,197,94,.20), rgba(16,185,129,.12)); border: 1px solid rgba(34,197,94,.55); }
+.alert-rev-buy { background: linear-gradient(90deg, rgba(168,85,247,.24), rgba(239,68,68,.15)); border: 1.5px solid rgba(192,132,252,.72); }
+.rev-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; margin-bottom: 9px; font-size: 11.5px; }
+.rev-box.strong { border-color: rgba(192,132,252,.72); background: linear-gradient(135deg, rgba(168,85,247,.14), rgba(239,68,68,.08)); }
+.rev-box.watch { border-color: rgba(245,158,11,.55); background: rgba(245,158,11,.08); }
 .dual-box { background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 10px; margin-bottom: 9px; font-size: 11.5px; }
 .dual-box.bull { border-color: rgba(239,68,68,.65); background: rgba(239,68,68,.09); }
 .dual-box.bear { border-color: rgba(34,197,94,.65); background: rgba(34,197,94,.09); }
@@ -410,6 +414,7 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
     <div class="alert-banner alert-sl" id="portfolioAlertBanner" style="display:none;"></div>
     <div class="alert-banner alert-dual-bull" id="dualWatchAlertBanner" style="display:none;"></div>
     <div class="alert-banner alert-rebound-ready" id="reboundAlertBanner" style="display:none;"></div>
+    <div class="alert-banner alert-rev-buy" id="revBuyAlertBanner" style="display:none;"></div>
 
     <div class="alert-banner" id="topAlertBanner">
       <div style="font-size:18px;">⚠️</div>
@@ -476,6 +481,7 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
       <div class="filter-bar" id="dualRadarTabs" style="margin-bottom:7px;">
         <button class="fchip active" data-dr="bull" id="drBullTab">🚀 看漲觸發 (0)</button>
         <button class="fchip" data-dr="bear" id="drBearTab">🔻 看跌警示 (0)</button>
+        <button class="fchip" data-dr="rev" id="drRevTab">🔄 反轉買入 (0)</button>
         <button class="fchip" data-dr="watch" id="drWatchTab">⭐ 自選股燈號</button>
       </div>
       <div class="tbl-wrap tbl-sticky-first" id="lowBiasBox"></div>
@@ -661,6 +667,34 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
       </div>
     </div>
 
+    <!-- V21.9.1 Consecutive Inflow Sector x Dual-Stream Analysis & Stock Reversal Buy Alerts -->
+    <div class="card" id="sectorInflowDualCard">
+      <div class="card-hdr">
+        <div class="card-title">🎯 資金連續流入 × 雙流分析 ＆ 股價反轉買入提醒 <span class="badge b-purple" id="inflowDualBadge">分析中...</span></div>
+        <div class="filter-bar" id="inflowDualTabs" style="margin-bottom:0;">
+          <button class="fchip active" data-idmode="all" id="idTabAll">🔥 連入精選</button>
+          <button class="fchip" data-idmode="rev" id="idTabRev">🔄 反轉買入 (0)</button>
+          <button class="fchip" data-idmode="dual" id="idTabDual">🚀 雙流共振 (0)</button>
+          <button class="fchip" data-idmode="both" id="idTabBoth">💎 雙重確認 (0)</button>
+        </div>
+      </div>
+      <div class="sec-sum-strip" id="inflowDualSummary"></div>
+      <div class="muted" style="font-size:11px;margin-bottom:7px;" id="inflowDualScopeNote"></div>
+      <div class="tbl-wrap tbl-sticky-second">
+        <table>
+          <thead>
+            <tr>
+              <th class="c">#</th><th class="l">代號名稱</th><th class="l">連入板塊</th>
+              <th class="c">雙流狀態</th><th class="c">反轉買入提醒</th>
+              <th>現價 / 漲跌</th><th>建議買進區</th><th>3%停損</th>
+              <th>法人(張)</th><th>成交張數</th><th class="l">觸發關鍵依據</th>
+            </tr>
+          </thead>
+          <tbody id="inflowDualBody"></tbody>
+        </table>
+      </div>
+    </div>
+
     <!-- Major Inflow / Outflow Sector Top 10 Key Stocks Drilldown -->
     <div class="card" id="sectorTop10Card">
       <div class="card-hdr">
@@ -679,7 +713,7 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
               <th class="c">#</th><th class="l">代號名稱</th><th class="l">板塊角色</th>
               <th>現價</th><th>漲跌%</th><th>成交額(億)</th><th>張數</th>
               <th>法人(張/億)</th><th>外資/投信(張)</th><th class="c">RS</th><th class="c">V21</th>
-              <th>3%停損</th><th class="l">60分K三刀流</th>
+              <th>3%停損</th><th class="c">雙流／反轉提醒</th><th class="l">60分K三刀流</th>
             </tr>
           </thead>
           <tbody id="secTop10Body"></tbody>
@@ -802,6 +836,8 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
         <button class="fchip" data-qf="watch" id="scrWatchChip">⭐ 自選股 (2)</button>
         <button class="fchip" data-qf="dual_bull" id="scrDualBullChip">🚀 看漲雙流</button>
         <button class="fchip" data-qf="dual_bear" id="scrDualBearChip">🔻 看跌雙流</button>
+        <button class="fchip" data-qf="rev_buy" id="scrRevBuyChip">🔄 反轉買入</button>
+        <button class="fchip" data-qf="inflow_dual" id="scrInflowDualChip">💰 連入×雙流</button>
         <button class="fchip" data-qf="dual">✅ 全雙流多頭</button>
         <button class="fchip" data-qf="lowbias">🎯 低乖離雙流</button>
         <button class="fchip" data-qf="blade">⚔️ 三刀多頭</button>
@@ -1365,13 +1401,150 @@ function evalDualSignal(s) {
   return { state: "neutral", label: "— 整理", cls: "b-muted", bias, vr: hasVr ? vr : 1.0, slope, stopPx: bullSlPx, reason: "多空均線整理中" };
 }
 
-// Divergence & Overextension Detector (V21.5)
+// ==================== V21.9.1 CONSECUTIVE INFLOW x DUAL-STREAM & REVERSAL BUY ENGINE ====================
+let activeInflowDualMode = "all";
+
+function getSectorInfoMap() {
+  const sa = computeLiveSectorAnalysis();
+  const map = {};
+  (sa.allSectors || []).forEach(sec => { map[sec.ind] = sec; });
+  return { sa, map };
+}
+
+function isSectorConsecInflow(sec) {
+  if (!sec) return false;
+  return Number(sec.priceStreak || 0) >= 2 || Number(sec.instiStreak || 0) >= 2;
+}
+
+function evalReversalBuy(s, secInfoOverride) {
+  if (!s || s.isIndex || s.i === "ETF") {
+    return { active: false, lv: 0, sc: 0, tag: "—", cls: "b-muted", inflow: false, secStreakText: "", reasons: [], buyLow: 0, buyHigh: 0, stopPx: 0 };
+  }
+  const sec = secInfoOverride !== undefined ? secInfoOverride : (getSectorInfoMap().map[s.i] || null);
+  const consecIn = isSectorConsecInflow(sec);
+  const activeIn = !!(sec && Number(sec.pvYi || 0) > 0 && Number(sec.iYi || 0) >= 0);
+  const secStreakText = sec
+    ? (Number(sec.priceStreak || 0) >= 2 ? `連${sec.priceStreak}日流入` : (Number(sec.instiStreak || 0) >= 2 ? `法人連${sec.instiStreak}日買` : (Number(sec.pvYi || 0) > 0 ? "單日流入" : "流出/整理")))
+    : "";
+
+  const buyLow = +(Math.min(s.p, Math.max(s.vw || s.p * 0.985, s.p * 0.982))).toFixed(2);
+  const buyHigh = +(s.p * 1.015).toFixed(2);
+  const stopPx = s.sl || +(s.p * 0.97).toFixed(2);
+
+  // 1. 優先採用雲端 v21_ci.py 真實多日日K反轉偵測結果（盤中若未大幅偏離則直接沿用並疊加板塊連入狀態）
+  if (s.rv && typeof s.rv === "object" && Number(s.rv.sc || 0) >= 50 && !(s._live && s.ch < -1.5)) {
+    const lv = Number(s.rv.lv || (s.rv.sc >= 70 ? 2 : 1));
+    const hasIn = !!(s.rv.inflow || consecIn);
+    const tag = lv >= 2 ? (hasIn ? "🔄 資金連入・反轉買入" : "🔄 強勢反轉買入") : "⚡ 反轉起漲觀察";
+    return {
+      active: true, lv, sc: Number(s.rv.sc || 0), tag,
+      cls: lv >= 2 ? "b-purple" : "b-amber",
+      inflow: hasIn, activeIn, secStreakText,
+      reasons: Array.isArray(s.rv.reasons) ? s.rv.reasons.slice(0, 5) : [],
+      buyLow, buyHigh, stopPx
+    };
+  }
+
+  // 2. 前端即時演算備援（盤中即時價跳動、或尚未跑新版 Actions 之本機資料皆可即時觸發）
+  const refMa = (s.m20 && s.m20 > 0) ? s.m20 : (s.vw > 0 ? s.vw : s.p);
+  const bias = refMa > 0 ? ((s.p / refMa) - 1) * 100 : 0;
+  const ds = evalDualSignal(s);
+  const m60 = getStockMa240_60(s);
+  const b60Bull = (s.bd === 1) || (s.b && s.b.indexOf("三刀多頭") >= 0);
+  const zhuBull = (s.zd === 1) || !!s.z;
+  const vr = Number(s.vr || 0);
+  const liveFlip = !!(s._live && s._live.o > 0 && s._live.l > 0 && s._live.y > 0 && s._live.l <= s._live.y * 0.995 && s.p > s._live.o && s.ch >= 0.8);
+
+  let sc = 0;
+  const reasons = [];
+
+  // 反轉起漲條件：紅盤轉強且未過度追高乖離（-6% ～ +6.5%）
+  if (s.ch >= 0.6 && bias >= -6.0 && bias <= 6.5) {
+    if (liveFlip) {
+      sc += 24;
+      reasons.push("盤中破底翻紅轉強");
+    } else if (bias >= -1.5 && bias <= 3.5 && s.ch >= 1.0) {
+      sc += 22;
+      reasons.push(`回測均線/成本支撐轉強(${fmtSigned(bias, 1, "%")})`);
+    } else if (bias < -1.5 && s.ch >= 2.0) {
+      sc += 20;
+      reasons.push(`低檔帶動能反彈(${fmtSigned(s.ch, 1, "%")})`);
+    } else if (s.ch >= 1.5 && bias <= 6.0) {
+      sc += 14;
+      reasons.push(`轉強攻擊(${fmtSigned(s.ch, 1, "%")})`);
+    }
+
+    if (s.g && s.g.indexOf("向上突破缺口") >= 0) {
+      sc += 14;
+      reasons.push("向上跳空突破缺口");
+    }
+    if (vr >= 1.3) {
+      sc += 14;
+      reasons.push(`量能放大(${fmtNum(vr, 2)}x)`);
+    } else if (s.v >= 1000 && s.ch >= 2.5) {
+      sc += 8;
+      reasons.push(`活絡量推升(${fmtInt(s.v)}張)`);
+    }
+
+    if (ds.state === "bull") {
+      sc += 22;
+      reasons.push("雙流多頭共振確認");
+    } else {
+      if (b60Bull) { sc += 14; reasons.push("60分K三刀多頭支撐"); }
+      else if (m60.m240 && m60.b240 >= -1.0) { sc += 8; reasons.push("守穩60分K 240MA"); }
+      if (zhuBull) { sc += 10; reasons.push("朱家泓日K多頭"); }
+    }
+
+    if (s.fl > 0 && s.tl > 0) {
+      sc += 14;
+      reasons.push("土洋法人同買");
+    } else if (s.il > 0) {
+      sc += 9;
+      reasons.push(`法人買超${fmtSigned(s.il, 0)}張`);
+    }
+    if (s.mc !== undefined && s.mc < 0) {
+      sc += 5;
+      reasons.push("融資減肥籌碼乾淨");
+    }
+    if (s.s >= 60) {
+      sc += 8;
+      reasons.push(`V21強勢(${s.s})`);
+    }
+    if (consecIn) {
+      sc += 12;
+      reasons.unshift(`板塊${secStreakText}`);
+    } else if (activeIn) {
+      sc += 6;
+      reasons.unshift("板塊資金雙流入");
+    }
+  }
+
+  sc = Math.min(100, Math.round(sc));
+  if (sc >= 54 && reasons.length >= 2) {
+    const lv = sc >= 70 ? 2 : 1;
+    const tag = lv >= 2 ? (consecIn ? "🔄 資金連入・反轉買入" : "🔄 強勢反轉買入") : "⚡ 反轉起漲觀察";
+    return {
+      active: true, lv, sc, tag,
+      cls: lv >= 2 ? "b-purple" : "b-amber",
+      inflow: consecIn, activeIn, secStreakText,
+      reasons: reasons.slice(0, 5),
+      buyLow, buyHigh, stopPx
+    };
+  }
+  return { active: false, lv: 0, sc, tag: "—", cls: "b-muted", inflow: consecIn, activeIn, secStreakText, reasons, buyLow, buyHigh, stopPx };
+}
+
+// Divergence & Overextension Detector (V21.9.1)
 function getStockAlerts(s) {
   const tags = [];
   const ds = evalDualSignal(s);
   if (ds.state === "bull") tags.push({ cls: "b-up", txt: "🚀看漲雙流" });
   else if (ds.state === "bear") tags.push({ cls: "b-down", txt: ds.label });
   else if (ds.state === "bull_watch") tags.push({ cls: "b-amber", txt: ds.label });
+
+  const rv = evalReversalBuy(s);
+  if (rv.lv === 2) tags.push({ cls: "b-purple", txt: rv.inflow ? "🔄連入反轉買" : "🔄反轉買入" });
+  else if (rv.lv === 1 && rv.inflow) tags.push({ cls: "b-amber", txt: "⚡連入反轉觀察" });
 
   const biasVw = s.vw > 0 ? ((s.p / s.vw - 1) * 100) : 0;
   const isDual = s.z && s.b && s.b.indexOf("三刀多頭") >= 0;
@@ -2575,47 +2748,104 @@ function renderDualRadar() {
       <div class="bt-mini"><div class="down" style="font-weight:800;">🔻 看跌門檻（乖離≥${cfg.bear.biasMax}% / 量≥${cfg.bear.vrMin}x）</div><div class="muted" style="margin-top:2px;">${sStat}</div></div>`;
   }
 
-  const bullList = [], bearList = [];
+  const { sa: secSa, map: secMap } = getSectorInfoMap();
+  const topInIndSet = new Set((secSa.inflowSectors || []).slice(0, 6).map(x => x.ind));
+  const bullList = [], bearList = [], revList = [], inflowDualList = [];
   allStocks.forEach(s => {
     if (s.i === "ETF") return;
+    const sec = secMap[s.i] || null;
     const ds = evalDualSignal(s);
-    if (ds.state === "bull") bullList.push({ s, ds });
-    else if (ds.state === "bear") bearList.push({ s, ds });
+    const rv = evalReversalBuy(s, sec);
+    if (ds.state === "bull") bullList.push({ s, ds, rv, sec });
+    else if (ds.state === "bear") bearList.push({ s, ds, rv, sec });
+    if (rv.active) revList.push({ s, ds, rv, sec });
+    const inConsec = isSectorConsecInflow(sec) || topInIndSet.has(s.i);
+    if (inConsec && (ds.state === "bull" || ds.state === "bull_watch" || (s.z && s.b && s.b.indexOf("三刀多頭") >= 0))) {
+      inflowDualList.push({ s, ds, rv, sec });
+    }
   });
   bullList.sort((a, b) => b.s.s - a.s.s);
   bearList.sort((a, b) => a.s.s - b.s.s);
+  revList.sort((a, b) => (b.rv.lv - a.rv.lv) || ((b.rv.inflow ? 1 : 0) - (a.rv.inflow ? 1 : 0)) || (b.rv.sc - a.rv.sc) || (b.s.s - a.s.s));
 
+  const strongRevs = revList.filter(x => x.rv.lv === 2);
   const bTab = document.getElementById("drBullTab");
   const sTab = document.getElementById("drBearTab");
+  const rTab = document.getElementById("drRevTab");
   const scrB = document.getElementById("scrDualBullChip");
   const scrS = document.getElementById("scrDualBearChip");
+  const scrR = document.getElementById("scrRevBuyChip");
+  const scrID = document.getElementById("scrInflowDualChip");
   if (bTab) bTab.textContent = `🚀 看漲觸發 (${bullList.length})`;
   if (sTab) sTab.textContent = `🔻 看跌警示 (${bearList.length})`;
+  if (rTab) rTab.textContent = `🔄 反轉買入 (${strongRevs.length || revList.length})`;
   if (scrB) scrB.textContent = `🚀 看漲雙流 (${bullList.length})`;
   if (scrS) scrS.textContent = `🔻 看跌雙流 (${bearList.length})`;
+  if (scrR) scrR.textContent = `🔄 反轉買入 (${revList.length})`;
+  if (scrID) scrID.textContent = `💰 連入×雙流 (${inflowDualList.length})`;
+
+  // 更新總覽頂部「股價反轉買入提醒」即時橫幅
+  const revBanner = document.getElementById("revBuyAlertBanner");
+  if (revBanner) {
+    const watchRevs = revList.filter(x => isWatched(x.s.c));
+    const pickRevs = (watchRevs.length ? watchRevs : (strongRevs.length ? strongRevs : revList.filter(x => x.rv.inflow))).slice(0, 4);
+    if (pickRevs.length) {
+      revBanner.style.display = "flex";
+      const itemsHtml = pickRevs.map(({ s, rv }) =>
+        `<strong style="cursor:pointer;text-decoration:underline;color:#e9d5ff;" onclick="openStockChart('${s.c}')">${s.c} ${s.n}</strong>` +
+        `（現${fmtNum(s.p)}｜買區 ${fmtNum(rv.buyLow)}~${fmtNum(rv.buyHigh)}｜停損 <span class="down">${fmtNum(rv.stopPx)}</span>｜${rv.sc}分${rv.inflow ? "·板塊連入" : ""}）`
+      ).join("｜");
+      revBanner.innerHTML = `<div style="font-size:18px;">🔄</div><div><strong>股價反轉買入提醒（全市場 ${strongRevs.length} 檔強反轉 / ${revList.length} 檔起漲）</strong>：${itemsHtml} <button class="btn btn-sm" style="margin-left:6px;padding:2px 7px;" onclick="jumpToInflowDual()">連入×雙流分析 →</button></div>`;
+    } else {
+      revBanner.style.display = "none";
+    }
+  }
 
   const box = document.getElementById("lowBiasBox");
   if (!box) return;
   let rows = [];
   if (dualRadarMode === "bull") rows = bullList.slice(0, 10);
   else if (dualRadarMode === "bear") rows = bearList.slice(0, 10);
-  else rows = watchGroups.watch.map(c => stockMap[normCode(c)]).filter(Boolean).map(s => ({ s, ds: evalDualSignal(s) }));
+  else if (dualRadarMode === "rev") rows = revList.slice(0, 12);
+  else rows = watchGroups.watch.map(c => stockMap[normCode(c)]).filter(Boolean).map(s => ({ s, ds: evalDualSignal(s), rv: evalReversalBuy(s, secMap[s.i]), sec: secMap[s.i] || null }));
 
   if (!rows.length) {
     const emptyMsg = dualRadarMode === "bull"
       ? `目前全市場暫無同時觸發「🚀 看漲雙流最佳提醒數值（乖離 ≤ +${cfg.bull.biasMax}%）」標的，建議嚴守倉位不追高。`
-      : (dualRadarMode === "bear" ? "目前無個股觸發「🔻 看跌雙流空頭共振警示」。" : "尚無自選股，請於上方輸入代號加入。");
+      : (dualRadarMode === "bear" ? "目前無個股觸發「🔻 看跌雙流空頭共振警示」。"
+      : (dualRadarMode === "rev" ? "目前全市場尚無觸發「🔄 股價反轉買入」條件之標的，請耐心等待回測支撐與量能放大。"
+      : "尚無自選股，請於上方輸入代號加入。"));
     box.innerHTML = `<div class="muted" style="padding:16px;text-align:center;font-size:12px;">${emptyMsg}</div>`;
+    return;
+  }
+
+  if (dualRadarMode === "rev") {
+    box.innerHTML = `
+      <table>
+        <thead><tr><th class="l">標的</th><th class="l">板塊/流向</th><th class="c">反轉買入提醒</th><th class="c">雙流</th><th>現價</th><th>建議買進區</th><th>3%停損</th><th class="l">反轉依據</th></tr></thead>
+        <tbody>${rows.map(({ s, ds, rv }) => `
+          <tr class="clickable" onclick="openStockChart('${s.c}')">
+            <td class="l"><strong>${s.c}</strong> ${s.n}</td>
+            <td class="l" style="font-size:11px;">${s.i}<div class="muted" style="font-size:9.5px;">${rv.secStreakText || "—"}</div></td>
+            <td class="c"><span class="badge ${rv.cls}">${rv.tag} ${rv.sc}</span></td>
+            <td class="c"><span class="badge ${ds.cls}">${ds.label}</span></td>
+            <td class="${chgCls(s.ch)}"><strong>${fmtNum(s.p)}</strong> <span style="font-size:10px;">(${fmtSigned(s.ch,1,"%")})</span></td>
+            <td class="cyan"><strong>${fmtNum(rv.buyLow)}～${fmtNum(rv.buyHigh)}</strong></td>
+            <td class="down"><strong>${fmtNum(rv.stopPx)}</strong></td>
+            <td class="l muted" style="font-size:10.5px;">${(rv.reasons || []).slice(0, 3).join("、") || "—"}</td>
+          </tr>`).join("")}</tbody>
+      </table>`;
     return;
   }
 
   box.innerHTML = `
     <table>
-      <thead><tr><th class="l">標的</th><th class="c">提醒燈號</th><th class="c">V21</th><th>現價</th><th>乖離%</th><th>法人(張)</th><th>${dualRadarMode === "bear" ? "解除線" : "停損位"}</th></tr></thead>
-      <tbody>${rows.map(({ s, ds }) => `
+      <thead><tr><th class="l">標的</th><th class="c">提醒燈號</th><th class="c">反轉</th><th class="c">V21</th><th>現價</th><th>乖離%</th><th>法人(張)</th><th>${dualRadarMode === "bear" ? "解除線" : "停損位"}</th></tr></thead>
+      <tbody>${rows.map(({ s, ds, rv }) => `
         <tr class="clickable" onclick="openStockChart('${s.c}')">
           <td class="l"><strong>${s.c}</strong> ${s.n}</td>
           <td class="c"><span class="badge ${ds.cls}">${ds.label}</span></td>
+          <td class="c">${rv && rv.active ? `<span class="badge ${rv.cls}">${rv.lv === 2 ? "🔄買入" : "⚡觀察"} ${rv.sc}</span>` : '<span class="muted">—</span>'}</td>
           <td class="c"><span class="badge ${scoreTier(s.s).cls}">${s.s}</span></td>
           <td class="${chgCls(s.ch)}"><strong>${fmtNum(s.p)}</strong></td>
           <td class="${ds.bias >= 0 ? 'up' : 'down'}">${fmtSigned(ds.bias,1,"%")}</td>
@@ -3140,12 +3370,132 @@ function jumpToSectorFlow(dir, indName) {
   }
 }
 
+function jumpToInflowDual(mode = "rev") {
+  activeInflowDualMode = mode;
+  switchTab("sectors");
+  setTimeout(() => {
+    const el = document.getElementById("sectorInflowDualCard");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, 90);
+}
+
 function selectSectorTop10(dir, indName) {
   activeSecDir = dir;
   activeSecInd = indName;
   renderSectorFlowDeep();
   const el = document.getElementById("sectorTop10Card");
   if (el) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function renderInflowDualAnalysis(sa) {
+  const badgeEl = document.getElementById("inflowDualBadge");
+  const sumEl = document.getElementById("inflowDualSummary");
+  const noteEl = document.getElementById("inflowDualScopeNote");
+  const bodyEl = document.getElementById("inflowDualBody");
+  if (!bodyEl) return;
+
+  document.querySelectorAll("#inflowDualTabs .fchip").forEach(b => {
+    b.classList.toggle("active", b.dataset.idmode === activeInflowDualMode);
+  });
+
+  const allSecs = sa.allSectors || [];
+  let consecSecs = allSecs.filter(x => isSectorConsecInflow(x));
+  let isTrueConsec = true;
+  if (!consecSecs.length) {
+    isTrueConsec = false;
+    consecSecs = (sa.inflowSectors || []).filter(x => Number(x.pvYi || 0) > 0 || Number(x.iYi || 0) > 0).slice(0, 6);
+  }
+  const secLookup = {};
+  consecSecs.forEach(x => { secLookup[x.ind] = x; });
+  const targetInds = new Set(consecSecs.map(x => x.ind));
+
+  // 在「資金連續流入板塊」內逐檔執行：雙流共振分析 × 股價反轉買入偵測
+  const candidates = [];
+  allStocks.forEach(s => {
+    if (s.i === "ETF" || !targetInds.has(s.i)) return;
+    const sec = secLookup[s.i];
+    const ds = evalDualSignal(s);
+    const rv = evalReversalBuy(s, sec);
+    const isDualBull = (ds.state === "bull") || (s.z && s.b && s.b.indexOf("三刀多頭") >= 0);
+    const isDualWatch = (ds.state === "bull_watch") || (ds.state === "single") || (s.b && s.b.indexOf("三刀多頭") >= 0) || !!s.z;
+    const isRev = rv.active;
+    const isBoth = (isDualBull || isDualWatch) && isRev;
+    if (!isDualBull && !isRev && !(isDualWatch && (s.s >= 55 || s.il > 0))) return;
+
+    const pri =
+      (isBoth ? 200 : 0) +
+      (rv.lv === 2 ? 120 : (rv.lv === 1 ? 65 : 0)) +
+      (ds.state === "bull" ? 100 : (isDualBull ? 80 : (isDualWatch ? 35 : 0))) +
+      (Number(sec.priceStreak || 0) * 8) +
+      (rv.sc * 0.5) +
+      (Number(s.s || 0) * 0.4) +
+      (s.il > 0 ? 12 : 0);
+
+    candidates.push({ s, sec, ds, rv, isDualBull, isDualWatch, isRev, isBoth, pri });
+  });
+  candidates.sort((a, b) => b.pri - a.pri);
+
+  const revRows = candidates.filter(x => x.isRev);
+  const dualRows = candidates.filter(x => x.isDualBull || x.ds.state === "bull_watch");
+  const bothRows = candidates.filter(x => x.isBoth);
+
+  const tRev = document.getElementById("idTabRev");
+  const tDual = document.getElementById("idTabDual");
+  const tBoth = document.getElementById("idTabBoth");
+  if (tRev) tRev.textContent = `🔄 反轉買入 (${revRows.length})`;
+  if (tDual) tDual.textContent = `🚀 雙流共振 (${dualRows.length})`;
+  if (tBoth) tBoth.textContent = `💎 雙重確認 (${bothRows.length})`;
+
+  if (badgeEl) {
+    badgeEl.textContent = isTrueConsec
+      ? `連續流入 ${consecSecs.length} 板塊｜反轉買入 ${revRows.filter(x => x.rv.lv === 2).length} 檔`
+      : `主力流入 ${consecSecs.length} 板塊（初估）｜反轉 ${revRows.length} 檔`;
+  }
+
+  if (sumEl) {
+    const topSecNames = consecSecs.slice(0, 4).map(x => `${x.ind}(${x.priceStreak > 0 ? "連" + x.priceStreak + "入" : "法人連" + x.instiStreak + "買"})`).join("、") || "—";
+    sumEl.innerHTML = [
+      `<div class="sec-sum-cell"><div class="muted">${isTrueConsec ? "🔥 資金連續流入板塊" : "🔥 當日主力流入板塊"}</div><div style="font-size:13.5px;font-weight:900;" class="up">${consecSecs.length} 個族群</div><div class="muted" style="font-size:10px;white-space:normal;">${topSecNames}</div></div>`,
+      `<div class="sec-sum-cell"><div class="muted">🚀 連入板塊・雙流多頭</div><div style="font-size:13.5px;font-weight:900;" class="cyan">${dualRows.length} 檔</div><div class="muted" style="font-size:10px;">日K朱家泓 × 60分K三刀</div></div>`,
+      `<div class="sec-sum-cell"><div class="muted">🔄 股價反轉買入提醒</div><div style="font-size:13.5px;font-weight:900;color:#d8b4fe;">${revRows.filter(x => x.rv.lv === 2).length} 強 / ${revRows.length} 總</div><div class="muted" style="font-size:10px;">破底翻／站均線／放量轉強</div></div>`,
+      `<div class="sec-sum-cell"><div class="muted">💎 連入×雙流×反轉三共振</div><div style="font-size:13.5px;font-weight:900;" class="amber">${bothRows.length} 檔</div><div class="muted" style="font-size:10px;">最高勝率右側買點優先看</div></div>`
+    ].join("");
+  }
+
+  if (noteEl) {
+    noteEl.textContent = isTrueConsec
+      ? `✅ 已鎖定連續流入 ≥ 2 日板塊（${consecSecs.map(x => x.ind).join("、")}），自動套用「朱家泓日K × 60分K三刀流」與「股價反轉買入評分」交叉篩選；點擊列直開 K 線與 3% 資金試算。`
+      : `ℹ️ 目前為單日初估模式（跑完 V21.9.0+ Actions 後將自動啟用 10 日連流追蹤），先針對今日主要流入前 ${consecSecs.length} 大板塊（${consecSecs.map(x => x.ind).join("、")}）進行雙流與股價反轉買入分析。`;
+  }
+
+  let viewRows = candidates;
+  if (activeInflowDualMode === "rev") viewRows = revRows;
+  else if (activeInflowDualMode === "dual") viewRows = dualRows;
+  else if (activeInflowDualMode === "both") viewRows = bothRows;
+
+  if (!viewRows.length) {
+    bodyEl.innerHTML = '<tr><td colspan="11" class="c muted" style="padding:16px;">目前此頁籤尚無符合條件標的，可切換上方頁籤或等待回測支撐量增確認。</td></tr>';
+    return;
+  }
+
+  bodyEl.innerHTML = viewRows.slice(0, 15).map((item, idx) => {
+    const { s, sec, ds, rv } = item;
+    const stLbl = sec.priceStreak >= 2 ? `連${sec.priceStreak}日入` : (sec.instiStreak >= 2 ? `法人連${sec.instiStreak}買` : `${fmtSigned(sec.pvYi, 0, "億")}`);
+    const reasonTxt = (rv.reasons && rv.reasons.length) ? rv.reasons.slice(0, 3).join("、") : (ds.reason || "—");
+    return `<tr class="clickable" onclick="openStockChart('${s.c}')">
+      <td class="c">${idx + 1}</td>
+      <td class="l"><strong>${s.c}</strong> ${s.n} <span class="badge ${scoreTier(s.s).cls}" style="font-size:9.5px;">${s.s}</span></td>
+      <td class="l"><strong>${s.i}</strong><div class="up" style="font-size:9.5px;">${stLbl}</div></td>
+      <td class="c"><span class="badge ${ds.cls}">${ds.label}</span></td>
+      <td class="c">${rv.active ? `<span class="badge ${rv.cls}">${rv.tag} (${rv.sc})</span>` : '<span class="muted">—</span>'}</td>
+      <td class="${chgCls(s.ch)}"><strong>${fmtNum(s.p)}</strong><div style="font-size:10px;">${fmtSigned(s.ch, 2, "%")}</div></td>
+      <td class="cyan"><strong>${fmtNum(rv.buyLow)}～${fmtNum(rv.buyHigh)}</strong></td>
+      <td class="down"><strong>${fmtNum(rv.stopPx)}</strong></td>
+      <td class="${chgCls(s.il)}"><strong>${fmtSigned(s.il, 0)}</strong></td>
+      <td class="amber">${fmtInt(s.v)}張</td>
+      <td class="l muted" style="font-size:10.5px;max-width:240px;white-space:normal;">${reasonTxt}</td>
+    </tr>`;
+  }).join("");
 }
 
 function renderSectorFlowDeep() {
@@ -3183,6 +3533,9 @@ function renderSectorFlowDeep() {
   if (inBody) inBody.innerHTML = inList.map(r => rowHtml(r, "inflow")).join("");
   if (outBody) outBody.innerHTML = outList.map(r => rowHtml(r, "outflow")).join("");
 
+  // V21.9.1 資金連續流入 × 雙流分析 ＆ 股價反轉買入提醒
+  renderInflowDualAnalysis(sa);
+
   // 切換方向頁籤狀態
   document.querySelectorAll("#secDirTabs .fchip").forEach(b => b.classList.toggle("active", b.dataset.sdir === activeSecDir));
 
@@ -3217,7 +3570,7 @@ function renderSectorFlowDeep() {
   if (!activeSec) {
     if (actBadge) actBadge.textContent = "尚無資料";
     if (sumEl) sumEl.innerHTML = "";
-    if (tbEl) tbEl.innerHTML = '<tr><td colspan="13" class="c muted">尚無版塊資料</td></tr>';
+    if (tbEl) tbEl.innerHTML = '<tr><td colspan="14" class="c muted">尚無版塊資料</td></tr>';
     return;
   }
 
@@ -3244,6 +3597,10 @@ function renderSectorFlowDeep() {
       const tYi = liveS ? +((liveS.p * liveS.v * 1000) / 1e8).toFixed(2) : st.tYi;
       const sl = liveS ? liveS.sl : st.sl;
       const tier = scoreTier(st.s);
+      const evalObj = liveS || st;
+      const dsSt = evalDualSignal(evalObj);
+      const rvSt = evalReversalBuy(evalObj, activeSec);
+      const sigHtml = (rvSt.active ? `<span class="badge ${rvSt.cls}" style="font-size:9.5px;">${rvSt.lv === 2 ? "🔄反轉買入" : "⚡反轉觀察"} ${rvSt.sc}</span> ` : "") + `<span class="badge ${dsSt.cls}" style="font-size:9.5px;">${dsSt.label}</span>`;
       return `<tr class="clickable" onclick="openStockChart('${st.c}')">
         <td class="c">${idx + 1}</td>
         <td class="l"><strong>${st.c}</strong> ${st.n} <span class="muted" style="font-size:10px;">${st.m || ""}</span></td>
@@ -3257,6 +3614,7 @@ function renderSectorFlowDeep() {
         <td class="c">${st.rs}</td>
         <td class="c"><span class="badge ${tier.cls}">${st.s}</span></td>
         <td class="down"><strong>${fmtNum(sl)}</strong></td>
+        <td class="c">${sigHtml}</td>
         <td class="l" style="font-size:10.5px;">${st.b || "—"}</td>
       </tr>`;
     }).join("");
@@ -3614,6 +3972,29 @@ function renderDiagCard(s) {
           <span class="badge ${ds.cls}">${ds.label}</span>
         </div>
         <div class="muted" style="font-size:11px;line-height:1.45;">${ds.reason}</div>
+      </div>`;
+    })()}
+
+    ${(() => {
+      const secObj = getSectorInfoMap().map[s.i] || null;
+      const rv = evalReversalBuy(s, secObj);
+      const rCls = rv.lv === 2 ? "strong" : (rv.lv === 1 ? "watch" : "");
+      const secTxt = secObj
+        ? `${s.i}｜${rv.secStreakText || "—"}｜量價 ${fmtSigned(secObj.pvYi, 1, "億")}｜法人 ${fmtSigned(secObj.iYi, 1, "億")}`
+        : `${s.i}（板塊流向統計中）`;
+      const reasonLine = (rv.reasons && rv.reasons.length)
+        ? rv.reasons.join("・")
+        : "目前尚未滿足反轉起漲條件（需回測支撐後帶紅K/量增或雙流翻多確認）";
+      return `<div class="rev-box ${rCls}">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:6px;">
+          <span style="font-weight:800;">🔄 資金連入 × 股價反轉買入提醒</span>
+          <span class="badge ${rv.cls}">${rv.active ? (rv.tag + " " + rv.sc + "分") : "觀察中"}</span>
+        </div>
+        <div style="font-size:11px;margin-bottom:3px;">
+          <span class="muted">板塊資金：</span><strong>${secTxt}</strong>
+        </div>
+        ${rv.active ? `<div style="font-size:11px;margin-bottom:3px;"><span class="muted">建議買進區：</span><strong class="cyan">${fmtNum(rv.buyLow)}～${fmtNum(rv.buyHigh)}</strong>｜<span class="muted">3%停損：</span><strong class="down">${fmtNum(rv.stopPx)}</strong></div>` : ""}
+        <div class="muted" style="font-size:10.5px;line-height:1.45;">${reasonLine}</div>
       </div>`;
     })()}
 
@@ -4092,6 +4473,15 @@ function getFilteredStocks() {
     const bias = s.vw > 0 ? ((s.p / s.vw - 1) * 100) : 99;
     if (scrFilter === "dual_bull" && evalDualSignal(s).state !== "bull") return false;
     if (scrFilter === "dual_bear" && evalDualSignal(s).state !== "bear") return false;
+    if (scrFilter === "rev_buy" && !evalReversalBuy(s).active) return false;
+    if (scrFilter === "inflow_dual") {
+      const { sa: _sa, map: _sm } = getSectorInfoMap();
+      const _sec = _sm[s.i] || null;
+      const _topIn = (_sa.inflowSectors || []).some(x => x.ind === s.i);
+      const _ds = evalDualSignal(s);
+      if (!(isSectorConsecInflow(_sec) || _topIn)) return false;
+      if (!(_ds.state === "bull" || _ds.state === "bull_watch" || isDual)) return false;
+    }
     if (scrFilter === "dual" && !isDual) return false;
     if (scrFilter === "lowbias" && !(isDual && bias <= 5.0)) return false;
     if (scrFilter === "blade" && !(s.b && s.b.indexOf("三刀多頭") >= 0)) return false;
@@ -4626,7 +5016,9 @@ document.getElementById("btnCopySummary").addEventListener("click", () => {
   const rwLine = `廣度與站上20MA：漲 ${sb.up}/跌 ${sb.down}/漲停 ${sb.limitUp}｜站上20MA ${sb.above20ma}% (${sb.modeLabel})\n轉折抄底三燈號：${rw.passedCount}/3（${rw.checks.map((ck, i) => `${ck.ok ? "✅" : "⬜"}燈${i+1}`).join(" ")}｜${rw.syncStamp}）\n版塊流向：流入 ${inTop || "—"}｜流出 ${outTop || "—"}`;
   const k60Line = (m.taiex && m.taiex.k60m) ? `\n加權 60分K MA240：${fmtNum(m.taiex.k60m.m240, 1)} (${fmtSigned(m.taiex.k60m.b240, 2, "%")})` : "";
   const t3 = (m.top3 || []).map((t, i) => { const s = stockMap[t.code]; return s ? `${i+1}. ${s.c} ${s.n}｜V21 ${s.s}｜現價 ${s.p}｜停損 ${s.sl}｜法人 ${fmtSigned(s.il,0)}張` : ""; }).join("\n");
-  const txt = `【台股 V21.9.0 戰情摘要 ${m.taiex.date}】\n加權：${m.taiex.close} (${fmtSigned(m.taiex.chg,2,"%")})｜櫃買：${m.otc.close} (${fmtSigned(m.otc.chg,2,"%")})${k60Line}\n大盤 V21：${m.marketScore}/100 (${scoreTier(m.marketScore).label}｜建議倉位 ${m.positionAdvice})\n${rwLine}\n上市法人：${fmtSigned(m.instiMarket.twseTotal,2)}億 (外資 ${fmtSigned(m.instiMarket.twseForeign,1)}億)\n突破 TOP3：\n${t3}`;
+  const revTop3 = allStocks.filter(x => x.i !== "ETF").map(x => ({ s: x, rv: evalReversalBuy(x) })).filter(x => x.rv.active).sort((a, b) => (b.rv.lv - a.rv.lv) || (b.rv.sc - a.rv.sc)).slice(0, 3).map((x, i) => `${i+1}. ${x.s.c} ${x.s.n}｜${x.rv.tag}(${x.rv.sc}分)｜買區 ${fmtNum(x.rv.buyLow)}~${fmtNum(x.rv.buyHigh)}｜停損 ${fmtNum(x.rv.stopPx)}`).join("\n");
+  const revSection = revTop3 ? `\n🔄 股價反轉買入提醒：\n${revTop3}` : "";
+  const txt = `【台股 V21.9.0 戰情摘要 ${m.taiex.date}】\n加權：${m.taiex.close} (${fmtSigned(m.taiex.chg,2,"%")})｜櫃買：${m.otc.close} (${fmtSigned(m.otc.chg,2,"%")})${k60Line}\n大盤 V21：${m.marketScore}/100 (${scoreTier(m.marketScore).label}｜建議倉位 ${m.positionAdvice})\n${rwLine}\n上市法人：${fmtSigned(m.instiMarket.twseTotal,2)}億 (外資 ${fmtSigned(m.instiMarket.twseForeign,1)}億)\n突破 TOP3：\n${t3}${revSection}`;
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => toast("📋 已複製 V21.9.0 戰情摘要（含轉折三燈號）！")).catch(() => fallbackCopy(txt));
   else fallbackCopy(txt);
 });
@@ -4641,6 +5033,12 @@ document.getElementById("secDirTabs").addEventListener("click", e => {
   activeSecDir = b.dataset.sdir;
   activeSecInd = "";
   renderSectorFlowDeep();
+});
+document.getElementById("inflowDualTabs").addEventListener("click", e => {
+  const b = e.target.closest(".fchip");
+  if (!b || !b.dataset.idmode) return;
+  activeInflowDualMode = b.dataset.idmode;
+  renderInflowDualAnalysis(computeLiveSectorAnalysis());
 });
 
 document.getElementById("btnClearStorage").addEventListener("click", async () => {
