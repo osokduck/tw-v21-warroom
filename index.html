@@ -398,6 +398,72 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
 .kline-focus #klineTopBarCard { display:none !important; }
 .kline-focus .kline-layout { grid-template-columns: 1fr; }
 
+/* ==================== V21.9.5 ICON GRID LAUNCHER (富貴角風格 3×5) ==================== */
+body.home-mode { background: #05070c; }
+body.home-mode header { background: rgba(7, 10, 16, 0.96); }
+.launcher-wrap { max-width: 560px; margin: 0 auto; padding: 2px 2px 10px; }
+.launcher-ticker {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  background: linear-gradient(135deg, #101724, #0b1019);
+  border: 1px solid #1e293b; border-radius: 12px; padding: 9px 12px; margin-bottom: 14px;
+  font-size: 11.5px; cursor: pointer; transition: .15s;
+}
+.launcher-ticker:hover { border-color: var(--cyan); }
+.launcher-ticker-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.launcher-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 18px 10px; padding: 6px 4px 12px;
+}
+.l-tile {
+  background: transparent; border: none; color: #f8fafc;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 6px 4px; border-radius: 16px; cursor: pointer;
+  transition: transform .13s ease, background .15s ease; position: relative;
+  -webkit-user-select: none; user-select: none;
+}
+.l-tile:hover { background: rgba(255, 255, 255, 0.045); }
+.l-tile:active { transform: scale(0.92); background: rgba(56, 189, 248, 0.09); }
+.l-ico-wrap {
+  width: 66px; height: 66px; position: relative;
+  display: flex; align-items: center; justify-content: center;
+  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.58));
+}
+.l-ico-wrap svg { width: 64px; height: 64px; display: block; }
+.l-lbl {
+  font-size: 13.5px; font-weight: 700; letter-spacing: .3px;
+  color: #f1f5f9; text-align: center; line-height: 1.2;
+}
+.l-badge {
+  position: absolute; top: -4px; right: -8px;
+  min-width: 22px; height: 19px; padding: 0 6px;
+  border-radius: 99px; font-size: 10px; font-weight: 800;
+  display: none; align-items: center; justify-content: center;
+  border: 1.5px solid #05070c; box-shadow: 0 2px 8px rgba(0,0,0,.6);
+  white-space: nowrap;
+}
+.l-badge.show { display: inline-flex; }
+.l-badge.red { background: #ef4444; color: #fff; }
+.l-badge.amber { background: #f59e0b; color: #0b0f17; }
+.l-badge.cyan { background: #0ea5e9; color: #fff; }
+.l-badge.green { background: #22c55e; color: #052e16; }
+.l-badge.purple { background: #a855f7; color: #fff; }
+
+.subpage-bar {
+  display: none; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 11px;
+  padding: 7px 10px; margin-bottom: 10px;
+}
+.subpage-bar.show { display: flex; }
+.subpage-title { font-size: 14px; font-weight: 900; display: flex; align-items: center; gap: 6px; }
+.brand.clickable { cursor: pointer; }
+@media (min-width: 721px) {
+  .launcher-wrap { max-width: 680px; }
+  .launcher-grid { gap: 22px 18px; }
+  .l-ico-wrap { width: 74px; height: 74px; }
+  .l-ico-wrap svg { width: 72px; height: 72px; }
+  .l-lbl { font-size: 14.5px; }
+}
+
 @supports (padding: env(safe-area-inset-top)) {
   header { padding-top: calc(9px + env(safe-area-inset-top)); }
   .bottom-nav { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
@@ -416,7 +482,7 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
 
 <header>
   <div class="hdr-row">
-    <div class="brand">
+    <div class="brand clickable" id="btnBrandHome" title="返回 V21 圖示主選單">
       <div class="brand-logo">V21</div>
       <div style="min-width:0;">
         <h1>台股戰情室 <span class="badge b-cyan" id="hdrVersion">V21.9.0</span></h1>
@@ -430,44 +496,300 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
     </div>
   </div>
   <nav class="nav-tabs" id="desktopNav">
-    <button class="nav-tab active" data-tab="overview">📊 戰情總覽</button>
+    <button class="nav-tab active" data-tab="home">🏠 主選單</button>
+    <button class="nav-tab" data-tab="market">📊 大盤行情</button>
+    <button class="nav-tab" data-tab="watchlist">⭐ 自選報價</button>
+    <button class="nav-tab" data-tab="advisor">🩺 持股處置</button>
     <button class="nav-tab" data-tab="sectors">💰 資金板塊</button>
-    <button class="nav-tab" data-tab="top10">🔥 TOP10與雷達</button>
-    <button class="nav-tab" data-tab="kline">📈 三竹K線與試算</button>
-    <button class="nav-tab" data-tab="screener">🔎 全市場篩選</button>
+    <button class="nav-tab" data-tab="radar">🎯 雙流雷達</button>
+    <button class="nav-tab" data-tab="kline">📈 三竹K線</button>
+    <button class="nav-tab" data-tab="screener">🔎 智慧選股</button>
+    <button class="nav-tab" data-tab="charts">📉 深度圖表</button>
   </nav>
 </header>
 
 <main>
-  <!-- ==================== TAB 1: OVERVIEW ==================== -->
-  <section id="tab-overview" class="tab-pane active">
-    <!-- Dynamic Portfolio 3% Stop-Loss Alert Banner -->
-    <div class="alert-banner alert-sl" id="portfolioAlertBanner" style="display:none;"></div>
-    <div class="alert-banner alert-dual-bull" id="dualWatchAlertBanner" style="display:none;"></div>
+  <!-- ==================== SUB-PAGE STICKY BACK BAR ==================== -->
+  <div class="subpage-bar" id="subpageNavBar">
+    <button class="btn btn-sm" id="btnBackHome">‹ 回主選單</button>
+    <div class="subpage-title" id="subpageTitle">📊 大盤行情</div>
+    <button class="btn btn-sm" id="btnSubQuickAction">🔍 查股</button>
+  </div>
+
+  <!-- ==================== TAB 0: HOME ICON LAUNCHER (3×5 富貴角風格) ==================== -->
+  <section id="tab-home" class="tab-pane active">
+    <div class="launcher-wrap">
+      <div class="launcher-ticker" id="homeTickerStrip" onclick="switchTab('market')">
+        <div class="launcher-ticker-main" id="homeTickerMain">
+          <span class="muted">載入最新盤勢與持倉狀態...</span>
+        </div>
+        <span class="cyan" style="font-size:11px;font-weight:700;">行情 →</span>
+      </div>
+
+      <div class="launcher-grid" id="launcherGrid">
+        <!-- Row 1: 核心行情與個人資產 -->
+        <button class="l-tile" data-go="market">
+          <div class="l-ico-wrap">
+            <span class="l-badge cyan" id="lb-market"></span>
+            <svg viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="gMktArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f97316" stop-opacity="0.88"/><stop offset="100%" stop-color="#fde68a" stop-opacity="0.18"/></linearGradient>
+                <linearGradient id="gMktAxis" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient>
+              </defs>
+              <rect x="6" y="8" width="52" height="48" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.5"/>
+              <path d="M12 48 L12 36 L22 25 L31 33 L44 16 L54 27 L54 48 Z" fill="url(#gMktArea)"/>
+              <path d="M12 36 L22 25 L31 33 L44 16 L54 27" stroke="#ef4444" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M11 14 L11 49 L55 49" stroke="url(#gMktAxis)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="l-lbl">大盤行情</span>
+        </button>
+
+        <button class="l-tile" data-go="watchlist">
+          <div class="l-ico-wrap">
+            <span class="l-badge amber" id="lb-watchlist"></span>
+            <svg viewBox="0 0 64 64" fill="none">
+              <rect x="7" y="12" width="11" height="10" rx="3" fill="#2563eb"/>
+              <rect x="22" y="12" width="33" height="10" rx="3.5" fill="#f8fafc"/>
+              <rect x="7" y="27" width="11" height="10" rx="3" fill="#3b82f6"/>
+              <rect x="22" y="27" width="33" height="10" rx="3.5" fill="#e2e8f0"/>
+              <rect x="7" y="42" width="11" height="10" rx="3" fill="#1d4ed8"/>
+              <rect x="22" y="42" width="33" height="10" rx="3.5" fill="#cbd5e1"/>
+              <path d="M44 21 L47.2 28.4 L55.2 29.2 L49.1 34.5 L50.9 42.4 L44 38.2 L37.1 42.4 L38.9 34.5 L32.8 29.2 L40.8 28.4 Z" fill="#facc15" stroke="#b45309" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="l-lbl">自選報價</span>
+        </button>
+
+        <button class="l-tile" data-go="advisor">
+          <div class="l-ico-wrap">
+            <span class="l-badge red" id="lb-advisor"></span>
+            <svg viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="gAdvBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#14b8a6"/><stop offset="100%" stop-color="#0369a1"/></linearGradient>
+              </defs>
+              <path d="M32 6 L54 14 V31 C54 45 44.5 54.5 32 59 C19.5 54.5 10 45 10 31 V14 Z" fill="url(#gAdvBg)" stroke="#7dd3fc" stroke-width="2"/>
+              <rect x="27" y="18" width="10" height="26" rx="3" fill="#ffffff"/>
+              <rect x="19" y="26" width="26" height="10" rx="3" fill="#ffffff"/>
+              <circle cx="48" cy="46" r="10" fill="#facc15" stroke="#92400e" stroke-width="1.8"/>
+              <path d="M44 46 L47 49 L52.5 43" stroke="#78350f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="l-lbl">持股處置</span>
+        </button>
+
+        <!-- Row 2: 資金流向與國際連動 -->
+        <button class="l-tile" data-go="sectors">
+          <div class="l-ico-wrap">
+            <span class="l-badge cyan" id="lb-sectors"></span>
+            <svg viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="gPaper" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef9c3"/><stop offset="100%" stop-color="#e5d5a7"/></linearGradient>
+              </defs>
+              <rect x="9" y="7" width="46" height="50" rx="8" fill="url(#gPaper)" stroke="#ca8a04" stroke-width="1.5"/>
+              <rect x="17" y="16" width="18" height="6" rx="2.5" fill="#16a34a"/>
+              <rect x="17" y="26" width="32" height="6" rx="2.5" fill="#dc2626"/>
+              <rect x="17" y="36" width="26" height="6" rx="2.5" fill="#ea580c"/>
+              <rect x="17" y="46" width="16" height="6" rx="2.5" fill="#16a34a"/>
+            </svg>
+          </div>
+          <span class="l-lbl">資金板塊</span>
+        </button>
+
+        <button class="l-tile" data-go="stockinflow">
+          <div class="l-ico-wrap">
+            <span class="l-badge red" id="lb-stockinflow"></span>
+            <svg viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="gGoldBag" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="55%" stop-color="#eab308"/><stop offset="100%" stop-color="#a16207"/></linearGradient>
+              </defs>
+              <path d="M23 14 C23 10 26 8 32 8 C38 8 41 10 41 14 V18 H23 Z" stroke="#fde047" stroke-width="3.5" fill="none"/>
+              <rect x="8" y="18" width="48" height="36" rx="8" fill="url(#gGoldBag)" stroke="#fef08a" stroke-width="1.4"/>
+              <path d="M8 31 H56" stroke="#854d0e" stroke-width="2" opacity="0.55"/>
+              <circle cx="32" cy="36" r="10.5" fill="#fef9c3" stroke="#a16207" stroke-width="2"/>
+              <text x="32" y="41" text-anchor="middle" font-size="15" font-weight="900" fill="#a16207" font-family="sans-serif">$</text>
+            </svg>
+          </div>
+          <span class="l-lbl">個股吸金</span>
+        </button>
+
+        <button class="l-tile" data-go="global">
+          <div class="l-ico-wrap">
+            <span class="l-badge cyan" id="lb-global"></span>
+            <svg viewBox="0 0 64 64" fill="none">
+              <defs>
+                <radialGradient id="gGlobe" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#60a5fa"/><stop offset="100%" stop-color="#1e3a8a"/></radialGradient>
+              </defs>
+              <circle cx="32" cy="32" r="24" fill="url(#gGlobe)" stroke="#93c5fd" stroke-width="1.6"/>
+              <path d="M20 14 C26 17 28 24 23 29 C18 33 17 42 22 49 C14 45 10 38 10 30 C10 22 14 17 20 14 Z" fill="#e2e8f0" opacity="0.92"/>
+              <path d="M36 11 C46 13 53 20 54 30 C49 27 44 29 41 34 C38 38 43 44 47 47 C42 52 36 53 33 49 C31 44 35 37 33 31 C31 24 35 18 36 11 Z" fill="#f1f5f9" opacity="0.92"/>
+              <path d="M19 42 C24 34 31 32 38 35" stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round"/>
+              <path d="M16 36 L18.5 44.5 L26.5 41.5" stroke="#fbbf24" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>
+          </div>
+          <span class="l-lbl">國際金融</span>
+        </button>
+
+        <!-- Row 3: 雙流、突破與熱門雷達 -->
+        <button class="l-tile" data-go="radar">
+          <div class="l-ico-wrap">
+            <span class="l-badge red" id="lb-radar"></span>
+            <svg viewBox="0 0 64 64" fill="none">
+              <path d="M16 48 C10 48 7 43 9 38 C11 33 16 32 20 33 C23 26 32 24 38 28 C44 26 52 30 53 38 C54 44 49 48 43 48 Z" fill="#f1f5f9" opacity="0.92"/>
+              <path d="M11 45 L25 31 L34 38 L49 18" stroke="#dc2626" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M39 17 L51 16 L50 28" stroke="#ef4444" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="18" cy="36" r="6" fill="#dc2626" stroke="#fff" stroke-width="1.5"/>
+              <text x="18" y="39.5" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" font-family="sans-serif">$</text>
+            </svg>
+          </div>
+          <span class="l-lbl">雙流雷達</span>
+        </button>
+
+        <button class="l-tile" data-go="blade240">
+          <div class="l-ico-wrap">
+            <span class="l-badge purple" id="lb-blade240"></span>
+            <svg viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="gBladeBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#2563eb"/></linearGradient>
+              </defs>
+              <rect x="8" y="8" width="48" height="48" rx="14" fill="url(#gBladeBg)" stroke="#c4b5fd" stroke-width="1.6"/>
+              <path d="M15 44 C24 41 36 37 50 35" stroke="#22c55e" stroke-width="3.2" stroke-linecap="round"/>
+              <path d="M15 39 C26 35 38 28 50 24" stroke="#f97316" stroke-width="3.2" stroke-linecap="round"/>
+              <path d="M15 47 C27 36 38 24 49 14" stroke="#38bdf8" stroke-width="3.8" stroke-linecap="round"/>
+              <circle cx="49" cy="14" r="4.5" fill="#fde047"/>
+            </svg>
+          </div>
+          <span class="l-lbl">剛破240MA</span>
+        </button>
+
+        <button class="l-tile" data-go="hotstocks">
+          <div class="l-ico-wrap">
+            <span class="l-badge amber" id="lb-hotstocks"></span>
+            <svg viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="gFlame" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="50%" stop-color="#f97316"/><stop offset="100%" stop-color="#dc2626"/></linearGradient>
+              </defs>
+              <path d="M33 6 C39 16 49 23 49 36 C49 47 41 56 32 56 C22 56 15 48 15 37 C15 29 19 23 23 19 C22 25 25 27 27 27 C26 19 29 12 33 6 Z" fill="url(#gFlame)"/>
+              <path d="M32 29 C36 34 40 38 40 44 C40 49 36.5 53 32 53 C27.5 53 24 49 24 44 C24 39 28 34 32 29 Z" fill="#fef08a"/>
+            </svg>
+          </div>
+          <span class="l-lbl">熱門強股</span>
+        </button>
+
+        <!-- Row 4: 精選、K線與智慧選股 -->
+        <button class="l-tile" data-go="top10">
+          <div class="l-ico-wrap">
+            <span class="l-badge amber" id="lb-top10"></span>
+            <svg viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="gCrown" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="60%" stop-color="#eab308"/><stop offset="100%" stop-color="#a16207"/></linearGradient>
+              </defs>
+              <path d="M10 47 L7 21 L21 32 L32 14 L43 32 L57 21 L54 47 Z" fill="url(#gCrown)" stroke="#fde047" stroke-width="1.6" stroke-linejoin="round"/>
+              <rect x="10" y="47" width="44" height="7" rx="3" fill="#ca8a04"/>
+              <circle cx="7" cy="19" r="3" fill="#fef08a"/><circle cx="32" cy="12" r="3.5" fill="#fef08a"/><circle cx="57" cy="19" r="3" fill="#fef08a"/>
+            </svg>
+          </div>
+          <span class="l-lbl">TOP10精選</span>
+        </button>
+
+        <button class="l-tile" data-go="kline">
+          <div class="l-ico-wrap">
+            <span class="l-badge cyan" id="lb-kline"></span>
+            <svg viewBox="0 0 64 64" fill="none">
+              <rect x="7" y="8" width="50" height="48" rx="12" fill="#0f172a" stroke="#334155" stroke-width="1.6"/>
+              <line x1="18" y1="18" x2="18" y2="48" stroke="#22c55e" stroke-width="2.5"/>
+              <rect x="14" y="25" width="8" height="15" rx="1.5" fill="#22c55e"/>
+              <line x1="32" y1="15" x2="32" y2="46" stroke="#ef4444" stroke-width="2.5"/>
+              <rect x="28" y="20" width="8" height="19" rx="1.5" fill="#ef4444"/>
+              <line x1="46" y1="12" x2="46" y2="41" stroke="#ef4444" stroke-width="2.5"/>
+              <rect x="42" y="16" width="8" height="16" rx="1.5" fill="#ef4444"/>
+              <path d="M12 44 Q30 34 52 17" stroke="#38bdf8" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <span class="l-lbl">三竹K線</span>
+        </button>
+
+        <button class="l-tile" data-go="screener">
+          <div class="l-ico-wrap">
+            <span class="l-badge cyan" id="lb-screener"></span>
+            <svg viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="gLens" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient>
+              </defs>
+              <line x1="42" y1="42" x2="56" y2="56" stroke="#d97706" stroke-width="7.5" stroke-linecap="round"/>
+              <circle cx="28" cy="28" r="20" fill="#e0f2fe" stroke="url(#gLens)" stroke-width="5"/>
+              <path d="M16 33 L23 25 L30 30 L39 20" stroke="#1e3a8a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="23" cy="25" r="2.8" fill="#f97316"/><circle cx="30" cy="30" r="2.8" fill="#f97316"/><circle cx="39" cy="20" r="2.8" fill="#f97316"/>
+            </svg>
+          </div>
+          <span class="l-lbl">智慧選股</span>
+        </button>
+
+        <!-- Row 5: 盤後圖表、指標試算與工具 -->
+        <button class="l-tile" data-go="charts">
+          <div class="l-ico-wrap">
+            <span class="l-badge cyan" id="lb-charts"></span>
+            <svg viewBox="0 0 64 64" fill="none">
+              <rect x="8" y="8" width="48" height="48" rx="14" fill="#e0f2fe" stroke="#2563eb" stroke-width="4.5"/>
+              <circle cx="32" cy="14" r="2" fill="#1e3a8a"/><circle cx="32" cy="50" r="2" fill="#1e3a8a"/>
+              <circle cx="14" cy="32" r="2" fill="#1e3a8a"/><circle cx="50" cy="32" r="2" fill="#1e3a8a"/>
+              <path d="M32 18 V32 H45" stroke="#dc2626" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="32" cy="32" r="3.5" fill="#1e3a8a"/>
+            </svg>
+          </div>
+          <span class="l-lbl">深度圖表</span>
+        </button>
+
+        <button class="l-tile" data-go="indicators">
+          <div class="l-ico-wrap">
+            <span class="l-badge amber" id="lb-indicators"></span>
+            <svg viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="gScale" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+              </defs>
+              <rect x="30" y="12" width="4" height="39" rx="2" fill="url(#gScale)"/>
+              <rect x="18" y="50" width="28" height="5" rx="2.5" fill="url(#gScale)"/>
+              <line x1="13" y1="20" x2="51" y2="20" stroke="#fde047" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M16 20 L10 36 H22 Z" stroke="#cbd5e1" stroke-width="1.6" fill="none"/>
+              <path d="M48 20 L42 36 H54 Z" stroke="#cbd5e1" stroke-width="1.6" fill="none"/>
+              <circle cx="16" cy="38" r="8" fill="#dc2626"/>
+              <text x="16" y="41.5" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="sans-serif">多</text>
+              <circle cx="48" cy="38" r="8" fill="#16a34a"/>
+              <text x="48" y="41.5" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="sans-serif">空</text>
+            </svg>
+          </div>
+          <span class="l-lbl">二十指標</span>
+        </button>
+
+        <button class="l-tile" data-go="tools">
+          <div class="l-ico-wrap">
+            <span class="l-badge red" id="lb-tools"></span>
+            <svg viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="gBell" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+              </defs>
+              <circle cx="15" cy="18" r="7" fill="#d97706"/>
+              <circle cx="49" cy="18" r="7" fill="#d97706"/>
+              <circle cx="32" cy="35" r="20" fill="#fef3c7" stroke="url(#gBell)" stroke-width="5"/>
+              <rect x="30" y="23" width="4" height="14" rx="2" fill="#dc2626"/>
+              <circle cx="32" cy="43" r="2.8" fill="#dc2626"/>
+            </svg>
+          </div>
+          <span class="l-lbl">警示與工具</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 1: MARKET OVERVIEW (大盤行情與位階) ==================== -->
+  <section id="tab-market" class="tab-pane">
     <div class="alert-banner alert-rebound-ready" id="reboundAlertBanner" style="display:none;"></div>
     <div class="alert-banner alert-mkt-rev-warn" id="mktTrendRevBanner" style="display:none;"></div>
-    <div class="alert-banner alert-rev-buy" id="revBuyAlertBanner" style="display:none;"></div>
-    <div class="alert-banner alert-blade-240" id="blade240AlertBanner" style="display:none;"></div>
-
     <div class="alert-banner" id="topAlertBanner">
       <div style="font-size:18px;">⚠️</div>
       <div id="topAlertText"></div>
     </div>
-
     <div class="grid-kpi" id="kpiGrid"></div>
-
-    <!-- V21.9.0 US Market Morning Linkage Card -->
-    <div class="card us-card" id="usImpactCard" style="display:none;"></div>
-
-    <!-- V21.9.0 Always-Visible US Stock Indices & Global Markets in Overview -->
-    <div class="card" id="globalIndicesCard">
-      <div class="card-hdr">
-        <div class="card-title">🇺🇸 美股指數、全球經濟與匯率利率 <span class="badge b-muted" id="syncStatusBadge">內建基準資料</span></div>
-        <div class="muted" style="font-size:11px;" id="macroNoteText"></div>
-      </div>
-      <div class="ticker-grid" id="globalGrid"></div>
-    </div>
-
     <!-- V21.8 2-Year Market Index Regime & 2,000-Stock Risk Alert Panel -->
     <div class="card" id="marketRegimeCard">
       <div class="card-hdr">
@@ -484,6 +806,13 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
       <div class="ralert-list" id="regimeAlertsList"></div>
     </div>
 
+    
+  </section>
+
+  <!-- ==================== TAB 2: WATCHLIST & HOLDINGS (自選報價與倉位) ==================== -->
+  <section id="tab-watchlist" class="tab-pane">
+    <div class="alert-banner alert-sl" id="portfolioAlertBanner" style="display:none;"></div>
+    <div class="alert-banner alert-dual-bull" id="dualWatchAlertBanner" style="display:none;"></div>
     <div class="card" id="myWatchlistCard">
       <div class="card-hdr">
         <div class="card-title">⭐ 我的自選股 & 個人倉位儀表板 <span class="badge b-amber" id="ovWatchCnt">0 檔</span></div>
@@ -494,6 +823,7 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
           </label>
           <input id="ovAddWatchInput" class="ctrl" style="width:128px;padding:4px 7px;font-size:11px;" placeholder="輸入代號/名稱..." list="allStockDatalist">
           <button class="btn btn-primary btn-sm" id="btnOvAddWatch">＋ 加入</button>
+          <button class="btn btn-sm" onclick="switchTab('advisor')" style="border-color:rgba(56,189,248,.6);color:#7dd3fc;">🩺 持股處置 →</button>
         </div>
       </div>
       <div class="port-warn" id="portfolioCapWarn"></div>
@@ -501,13 +831,18 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
       <div class="tbl-wrap tbl-sticky-first" id="ovWatchBox"></div>
     </div>
 
+    
+  </section>
+
+  <!-- ==================== TAB 3: STANDALONE PERSONAL HOLDINGS ADVISOR (持股處置建議) ==================== -->
+  <section id="tab-advisor" class="tab-pane">
     <!-- V21.9.4 Personal Holdings Professional Diagnosis & Rebalancing Advisor -->
     <div class="card" id="portfolioAdvisorCard">
       <div class="card-hdr">
         <div class="card-title">🩺 個人持股專業體檢與操作建議 <span class="badge b-cyan" id="portAdvMetaBadge">待設定持倉</span></div>
         <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
           <button class="btn btn-sm" id="btnCopyPortAdv">📋 複製體檢建議</button>
-          <button class="btn btn-sm" id="btnTogglePortAdv">收合 ▲</button>
+          <button class="btn btn-primary btn-sm" onclick="switchTab('watchlist')">✏️ 編輯自選與張數</button>
         </div>
       </div>
       <div id="portfolioAdvisorBody">
@@ -524,243 +859,10 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
       </div>
     </div>
 
-    <!-- Primary Decision Layer 3: Dual-Stream Bullish / Bearish Radar -->
-    <div class="card">
-      <div class="card-hdr">
-        <div class="card-title">🎯 雙流共振「看漲 🚀 / 看跌 🔻」最佳提醒看板</div>
-        <div style="display:flex;gap:5px;align-items:center;">
-          <span class="badge b-cyan" id="dualCalibBadge">基準參數</span>
-          <button class="btn btn-sm" id="btnOpenDualModal">⚙️ 2000檔回測/數值</button>
-        </div>
-      </div>
-      <div id="dualCircuitBanner" style="display:none;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);border-radius:8px;padding:6px 9px;font-size:11px;color:#fde68a;margin-bottom:7px;"></div>
-      <div class="bt-stat-row" id="dualBtSummaryRow"></div>
-      <div class="filter-bar" id="dualRadarTabs" style="margin-bottom:7px;">
-        <button class="fchip active" data-dr="bull" id="drBullTab">🚀 看漲觸發 (0)</button>
-        <button class="fchip" data-dr="bear" id="drBearTab">🔻 看跌警示 (0)</button>
-        <button class="fchip" data-dr="rev" id="drRevTab">🔄 反轉買入 (0)</button>
-        <button class="fchip" data-dr="watch" id="drWatchTab">⭐ 自選股燈號</button>
-      </div>
-      <div class="tbl-wrap tbl-sticky-first" id="lowBiasBox"></div>
-    </div>
-
-    <!-- Collapsible Deep Inspection & Analytics Section (Mobile-Friendly Slim Overview) -->
-    <div class="deep-toggle-bar" id="btnToggleOvDeep">
-      <div>
-        <strong style="font-size:13px;" id="ovDeepTitle">📂 展開深度體檢與圖表</strong>
-        <div class="muted" style="font-size:11px;margin-top:1px;">個股吸金×剛破240MA｜熱門股 TOP5｜資金板塊 TOP3｜近30日趨勢｜五大構面｜警訊回測</div>
-      </div>
-      <span class="badge b-cyan" id="ovDeepToggleBadge">點擊展開 ▼</span>
-    </div>
-
-    <div class="deep-panel" id="ovDeepWrap">
-      <!-- V21.9.3 Individual Stock Capital Inflow & Three-Blade Fresh 240MA Quick Preview -->
-      <div class="grid-2">
-        <div class="card" id="ovStockInflowCard">
-          <div class="card-hdr">
-            <div class="card-title">💸 個股資金流入 TOP5 速覽 <span class="badge b-up" id="ovStockInflowBadge">計算中...</span></div>
-            <button class="btn btn-primary btn-sm" onclick="jumpToStockInflow()">完整吸金分析 →</button>
-          </div>
-          <div class="tbl-wrap tbl-sticky-first" id="ovStockInflowPreview"></div>
-        </div>
-        <div class="card" id="ovBlade240Card">
-          <div class="card-hdr">
-            <div class="card-title">⚔️ 三刀流剛突破 240MA 速覽 <span class="badge b-purple" id="ovBlade240Badge">掃描中...</span></div>
-            <button class="btn btn-primary btn-sm" onclick="jumpToBlade240()">完整突破雷達 →</button>
-          </div>
-          <div class="tbl-wrap tbl-sticky-first" id="ovBlade240Preview"></div>
-        </div>
-      </div>
-
-      <!-- V21.9.2 Hot Stocks Quick Preview Card -->
-      <div class="card" id="ovHotStocksCard">
-        <div class="card-hdr">
-          <div class="card-title">🔥 今日熱門股 TOP5 速覽（吸金焦點 × 法人動向） <span class="badge b-amber" id="ovHotMetaBadge">計算中...</span></div>
-          <button class="btn btn-primary btn-sm" onclick="jumpToHotStocks()">完整熱門股深度分析 →</button>
-        </div>
-        <div class="tbl-wrap tbl-sticky-first" id="ovHotPreviewBox"></div>
-      </div>
-
-      <!-- V21.9.0 Sector Capital Flow Quick Preview Card -->
-      <div class="card" id="ovSectorFlowCard">
-        <div class="card-hdr">
-          <div class="card-title">💰 台股資金板塊 TOP3 速覽 <span class="badge b-cyan" id="ovSecTotalBadge">統計中...</span></div>
-          <button class="btn btn-primary btn-sm" onclick="jumpToSectorFlow()">完整資金板塊與提醒 →</button>
-        </div>
-        <div class="grid-2" id="ovSectorPreviewGrid"></div>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-hdr">
-            <div class="card-title">📈 大盤 V21 總分與 20MA 廣度趨勢（近30日）</div>
-            <span class="badge b-cyan" id="trendPointsBadge">累積紀錄中</span>
-          </div>
-          <canvas id="trendCanvas" class="chart-cv" height="235"></canvas>
-        </div>
-        <div class="card">
-          <div class="card-hdr">
-            <div class="card-title">🧭 V21 五大構面得分體檢</div>
-            <span class="badge b-amber" id="scoreDeltaBadge"></span>
-          </div>
-          <canvas id="pillarCanvas" class="chart-cv" height="235"></canvas>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-hdr">
-          <div class="card-title">📊 全市場 <span id="distTotalCnt">2,140</span> 檔 V21 評分分布</div>
-          <span class="muted" style="font-size:11px;" id="distStatsTxt"></span>
-        </div>
-        <canvas id="distCanvas" class="chart-cv" height="225"></canvas>
-      </div>
-
-      <div class="grid-3">
-        <div class="card">
-          <div class="card-hdr"><div class="card-title">🚨 市場風險警示</div></div>
-          <ul id="warningList" style="padding-left:18px;font-size:12px;display:flex;flex-direction:column;gap:6px;"></ul>
-        </div>
-        <div class="card">
-          <div class="card-hdr"><div class="card-title">🧭 隔日操作策略</div></div>
-          <div id="leadLagBox" style="font-size:11.5px;background:var(--panel2);padding:8px;border-radius:8px;margin-bottom:7px;"></div>
-          <ul id="strategyList" style="padding-left:18px;font-size:12px;display:flex;flex-direction:column;gap:5px;"></ul>
-        </div>
-        <div class="card">
-          <div class="card-hdr"><div class="card-title">🔁 模型預測與實績回測</div></div>
-          <div id="backtestBox"></div>
-        </div>
-      </div>
-    </div>
+    
   </section>
 
-  <!-- ==================== TAB 2: 20 INDICATORS ==================== -->
-  <section id="tab-indicators" class="tab-pane" style="display:none !important;" aria-hidden="true">
-    <div class="card">
-      <div class="card-hdr">
-        <div>
-          <div class="card-title">🎯 V21 二十大指標逐項評分（100分制＋情境試算）</div>
-          <div class="muted" style="font-size:11px;margin-top:2px;">拖曳右側滑桿即時試算大盤分數與倉位定位</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div id="simTotalBox" style="font-size:16px;font-weight:900;"></div>
-          <button class="btn btn-sm" id="btnResetSim">↺ 還原實測</button>
-        </div>
-      </div>
-      <div class="tbl-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th class="c">#</th><th class="l">構面</th><th class="l">項目</th><th class="c">權重</th>
-              <th class="c">前日</th><th class="c">實得</th><th class="c">得分率</th><th class="c">試算微調</th><th class="l">評估依據</th>
-            </tr>
-          </thead>
-          <tbody id="indTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== TAB 3: TOP10 & FLOWS ==================== -->
-  <section id="tab-top10" class="tab-pane">
-    <!-- V21.9.2 Hot Stocks Multi-Dimensional Analysis Card -->
-    <div class="card" id="hotStocksCard">
-      <div class="card-hdr">
-        <div class="card-title">🔥 全市場熱門股深度分析 <span class="badge b-amber" id="hotStocksMetaBadge">分析中...</span></div>
-        <div class="filter-bar" id="hotStockTabs" style="margin-bottom:0;">
-          <button class="fchip active" data-hmode="hot">🔥 綜合熱度榜</button>
-          <button class="fchip" data-hmode="turnover">💰 成交金額(億)</button>
-          <button class="fchip" data-hmode="spike">💥 爆量量比</button>
-          <button class="fchip" data-hmode="insti">🏦 法人搶籌</button>
-          <button class="fchip" data-hmode="trap">⚠️ 誘多/避雷</button>
-        </div>
-      </div>
-      <div class="sec-sum-strip" id="hotStocksSummary"></div>
-      <div class="muted" style="font-size:11px;margin-bottom:7px;" id="hotStocksNote"></div>
-      <div class="tbl-wrap tbl-sticky-second">
-        <table>
-          <thead>
-            <tr>
-              <th class="c">#</th><th class="l">代號名稱</th><th class="l">熱門定位</th>
-              <th>現價 / 漲跌%</th><th>成交額(億) / 張數</th><th class="c">量比</th>
-              <th>法人(張/億)</th><th>外資 / 投信</th><th class="c">雙流 / 反轉</th>
-              <th>3%停損</th><th class="l">熱門股操作評析</th>
-            </tr>
-          </thead>
-          <tbody id="hotStocksBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- V21.9.3 Three-Blade Fresh 240MA Breakout Analysis Card -->
-    <div class="card" id="blade240Card">
-      <div class="card-hdr">
-        <div class="card-title">⚔️ 三刀流剛突破 240MA 起漲分析 <span class="badge b-purple" id="blade240MetaBadge">掃描中...</span></div>
-        <div class="filter-bar" id="blade240Tabs" style="margin-bottom:0;">
-          <button class="fchip active" data-bmode="all" id="b240TabAll">💎 全部剛破240MA</button>
-          <button class="fchip" data-bmode="trio" id="b240TabTrio">⚔️ 三刀多頭初成</button>
-          <button class="fchip" data-bmode="cross" id="b240TabCross">⚡ 剛破240MA蓄勢</button>
-          <button class="fchip" data-bmode="inflow" id="b240TabInflow">💰 吸金×剛破240MA</button>
-          <button class="fchip" data-bmode="near" id="b240TabNear">🔍 貼近240MA待破</button>
-        </div>
-      </div>
-      <div class="sec-sum-strip" id="blade240Summary"></div>
-      <div class="muted" style="font-size:11px;margin-bottom:7px;" id="blade240Note"></div>
-      <div class="tbl-wrap tbl-sticky-second">
-        <table>
-          <thead>
-            <tr>
-              <th class="c">#</th><th class="l">代號名稱</th><th class="l">突破階段 / 距今</th>
-              <th>現價 / 漲跌%</th><th>60K 240MA (乖離%)</th><th class="l">三刀均線 (20/60/240)</th>
-              <th>資金流入 (法人億)</th><th class="c">量比</th><th>建議買區 / 3%停損</th>
-              <th class="l">起漲關鍵依據（點擊直開60分K）</th>
-            </tr>
-          </thead>
-          <tbody id="blade240Body"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-hdr">
-        <div class="card-title">🏆 突破機率 TOP3 焦點卡（含籌碼背離與乖離自動檢核）</div>
-        <span class="badge b-cyan">點擊直開K線與3%試算</span>
-      </div>
-      <div class="grid-3" id="top3Cards"></div>
-    </div>
-
-    <div class="card">
-      <div class="card-hdr">
-        <div class="card-title">🔥 主升段候選股 TOP10（買進區、停損、目標與自動警訊）</div>
-      </div>
-      <div class="tbl-wrap tbl-sticky-second">
-        <table>
-          <thead>
-            <tr>
-              <th class="c">#</th><th class="l">代號名稱</th><th class="c">V21</th><th class="c">RS</th>
-              <th>現價</th><th>漲跌</th><th>VWAP成本</th><th>3%停損</th><th>目標1/2</th>
-              <th>法人(張)</th><th class="l">自動警訊</th><th class="l">60分K三刀流</th>
-            </tr>
-          </thead>
-          <tbody id="top10Body"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-hdr">
-        <div class="card-title">🚀 跳空突破與未回補分析</div>
-        <button class="btn btn-sm" onclick="jumpToSectorFlow()">💰 切換資金板塊頁 →</button>
-      </div>
-      <div class="tbl-wrap tbl-sticky-first">
-        <table>
-          <thead><tr><th class="l">代號名稱</th><th>收盤</th><th>漲跌</th><th>V21</th><th>法人(張)</th><th class="l">缺口狀態</th></tr></thead>
-          <tbody id="gapBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- ==================== TAB 2 (STANDALONE): CAPITAL SECTOR FLOW ==================== -->
+  <!-- ==================== TAB 4: CAPITAL SECTORS (資金板塊) ==================== -->
   <section id="tab-sectors" class="tab-pane">
     <!-- Taiwan Sector Capital Inflow / Outflow Deep Analysis & Consecutive Alerts -->
     <div class="card" id="sectorFlowSection">
@@ -809,62 +911,7 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
       </div>
     </div>
 
-    <!-- V21.9.1 Consecutive Inflow Sector x Dual-Stream Analysis & Stock Reversal Buy Alerts -->
-    <div class="card" id="sectorInflowDualCard">
-      <div class="card-hdr">
-        <div class="card-title">🎯 資金連續流入 × 雙流分析 ＆ 股價反轉買入提醒 <span class="badge b-purple" id="inflowDualBadge">分析中...</span></div>
-        <div class="filter-bar" id="inflowDualTabs" style="margin-bottom:0;">
-          <button class="fchip active" data-idmode="all" id="idTabAll">🔥 連入精選</button>
-          <button class="fchip" data-idmode="rev" id="idTabRev">🔄 反轉買入 (0)</button>
-          <button class="fchip" data-idmode="dual" id="idTabDual">🚀 雙流共振 (0)</button>
-          <button class="fchip" data-idmode="both" id="idTabBoth">💎 雙重確認 (0)</button>
-        </div>
-      </div>
-      <div class="sec-sum-strip" id="inflowDualSummary"></div>
-      <div class="muted" style="font-size:11px;margin-bottom:7px;" id="inflowDualScopeNote"></div>
-      <div class="tbl-wrap tbl-sticky-second">
-        <table>
-          <thead>
-            <tr>
-              <th class="c">#</th><th class="l">代號名稱</th><th class="l">連入板塊</th>
-              <th class="c">雙流狀態</th><th class="c">反轉買入提醒</th>
-              <th>現價 / 漲跌</th><th>建議買進區</th><th>3%停損</th>
-              <th>法人(張)</th><th>成交張數</th><th class="l">觸發關鍵依據</th>
-            </tr>
-          </thead>
-          <tbody id="inflowDualBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- V21.9.3 Individual Stock Capital Inflow Deep Analysis Card -->
-    <div class="card" id="stockInflowCard">
-      <div class="card-hdr">
-        <div class="card-title">💸 全市場個股資金流入深度分析 <span class="badge b-up" id="stockInflowMetaBadge">計算中...</span></div>
-        <div class="filter-bar" id="stockInflowTabs" style="margin-bottom:0;">
-          <button class="fchip active" data-simode="all">🔥 綜合資金流入</button>
-          <button class="fchip" data-simode="insti">🏦 法人買超金額(億)</button>
-          <button class="fchip" data-simode="consec">📅 連日價量流入</button>
-          <button class="fchip" data-simode="ratio">💎 法人高佔比鎖籌</button>
-        </div>
-      </div>
-      <div class="sec-sum-strip" id="stockInflowSummary"></div>
-      <div class="muted" style="font-size:11px;margin-bottom:7px;" id="stockInflowNote"></div>
-      <div class="tbl-wrap tbl-sticky-second">
-        <table>
-          <thead>
-            <tr>
-              <th class="c">#</th><th class="l">代號名稱</th><th class="l">資金流入定性</th>
-              <th>現價 / 漲跌%</th><th>當日量價淨流(億)</th><th>近5日淨流 / 連流</th>
-              <th>法人(億 / 張)</th><th class="c">法人佔比%</th><th>外資 / 投信(張)</th>
-              <th class="c">240MA突破 / 雙流</th><th>3%停損</th><th class="l">資金流評析</th>
-            </tr>
-          </thead>
-          <tbody id="stockInflowBody"></tbody>
-        </table>
-      </div>
-    </div>
-
+    
     <!-- Major Inflow / Outflow Sector Top 10 Key Stocks Drilldown -->
     <div class="card" id="sectorTop10Card">
       <div class="card-hdr">
@@ -899,8 +946,227 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
       </div>
       <canvas id="sectorCanvas" class="chart-cv" height="270"></canvas>
     </div>
+  
   </section>
 
+  <!-- ==================== TAB 5: INDIVIDUAL STOCK INFLOW (個股吸金) ==================== -->
+  <section id="tab-stockinflow" class="tab-pane">
+    <!-- V21.9.3 Individual Stock Capital Inflow Deep Analysis Card -->
+    <div class="card" id="stockInflowCard">
+      <div class="card-hdr">
+        <div class="card-title">💸 全市場個股資金流入深度分析 <span class="badge b-up" id="stockInflowMetaBadge">計算中...</span></div>
+        <div class="filter-bar" id="stockInflowTabs" style="margin-bottom:0;">
+          <button class="fchip active" data-simode="all">🔥 綜合資金流入</button>
+          <button class="fchip" data-simode="insti">🏦 法人買超金額(億)</button>
+          <button class="fchip" data-simode="consec">📅 連日價量流入</button>
+          <button class="fchip" data-simode="ratio">💎 法人高佔比鎖籌</button>
+        </div>
+      </div>
+      <div class="sec-sum-strip" id="stockInflowSummary"></div>
+      <div class="muted" style="font-size:11px;margin-bottom:7px;" id="stockInflowNote"></div>
+      <div class="tbl-wrap tbl-sticky-second">
+        <table>
+          <thead>
+            <tr>
+              <th class="c">#</th><th class="l">代號名稱</th><th class="l">資金流入定性</th>
+              <th>現價 / 漲跌%</th><th>當日量價淨流(億)</th><th>近5日淨流 / 連流</th>
+              <th>法人(億 / 張)</th><th class="c">法人佔比%</th><th>外資 / 投信(張)</th>
+              <th class="c">240MA突破 / 雙流</th><th>3%停損</th><th class="l">資金流評析</th>
+            </tr>
+          </thead>
+          <tbody id="stockInflowBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    
+  </section>
+
+  <!-- ==================== TAB 6: GLOBAL & US MARKET (國際金融) ==================== -->
+  <section id="tab-global" class="tab-pane">
+    <!-- V21.9.0 US Market Morning Linkage Card -->
+    <div class="card us-card" id="usImpactCard" style="display:none;"></div>
+
+    <!-- V21.9.0 Always-Visible US Stock Indices & Global Markets in Overview -->
+    <div class="card" id="globalIndicesCard">
+      <div class="card-hdr">
+        <div class="card-title">🇺🇸 美股指數、全球經濟與匯率利率 <span class="badge b-muted" id="syncStatusBadge">內建基準資料</span></div>
+        <div class="muted" style="font-size:11px;" id="macroNoteText"></div>
+      </div>
+      <div class="ticker-grid" id="globalGrid"></div>
+    </div>
+
+    
+  </section>
+
+  <!-- ==================== TAB 7: DUAL-STREAM & REVERSAL RADAR (雙流雷達) ==================== -->
+  <section id="tab-radar" class="tab-pane">
+    <div class="alert-banner alert-rev-buy" id="revBuyAlertBanner" style="display:none;"></div>
+    <!-- Primary Decision Layer 3: Dual-Stream Bullish / Bearish Radar -->
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-title">🎯 雙流共振「看漲 🚀 / 看跌 🔻」最佳提醒看板</div>
+        <div style="display:flex;gap:5px;align-items:center;">
+          <span class="badge b-cyan" id="dualCalibBadge">基準參數</span>
+          <button class="btn btn-sm" id="btnOpenDualModal">⚙️ 2000檔回測/數值</button>
+        </div>
+      </div>
+      <div id="dualCircuitBanner" style="display:none;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);border-radius:8px;padding:6px 9px;font-size:11px;color:#fde68a;margin-bottom:7px;"></div>
+      <div class="bt-stat-row" id="dualBtSummaryRow"></div>
+      <div class="filter-bar" id="dualRadarTabs" style="margin-bottom:7px;">
+        <button class="fchip active" data-dr="bull" id="drBullTab">🚀 看漲觸發 (0)</button>
+        <button class="fchip" data-dr="bear" id="drBearTab">🔻 看跌警示 (0)</button>
+        <button class="fchip" data-dr="rev" id="drRevTab">🔄 反轉買入 (0)</button>
+        <button class="fchip" data-dr="watch" id="drWatchTab">⭐ 自選股燈號</button>
+      </div>
+      <div class="tbl-wrap tbl-sticky-first" id="lowBiasBox"></div>
+    </div>
+
+    
+    <!-- V21.9.1 Consecutive Inflow Sector x Dual-Stream Analysis & Stock Reversal Buy Alerts -->
+    <div class="card" id="sectorInflowDualCard">
+      <div class="card-hdr">
+        <div class="card-title">🎯 資金連續流入 × 雙流分析 ＆ 股價反轉買入提醒 <span class="badge b-purple" id="inflowDualBadge">分析中...</span></div>
+        <div class="filter-bar" id="inflowDualTabs" style="margin-bottom:0;">
+          <button class="fchip active" data-idmode="all" id="idTabAll">🔥 連入精選</button>
+          <button class="fchip" data-idmode="rev" id="idTabRev">🔄 反轉買入 (0)</button>
+          <button class="fchip" data-idmode="dual" id="idTabDual">🚀 雙流共振 (0)</button>
+          <button class="fchip" data-idmode="both" id="idTabBoth">💎 雙重確認 (0)</button>
+        </div>
+      </div>
+      <div class="sec-sum-strip" id="inflowDualSummary"></div>
+      <div class="muted" style="font-size:11px;margin-bottom:7px;" id="inflowDualScopeNote"></div>
+      <div class="tbl-wrap tbl-sticky-second">
+        <table>
+          <thead>
+            <tr>
+              <th class="c">#</th><th class="l">代號名稱</th><th class="l">連入板塊</th>
+              <th class="c">雙流狀態</th><th class="c">反轉買入提醒</th>
+              <th>現價 / 漲跌</th><th>建議買進區</th><th>3%停損</th>
+              <th>法人(張)</th><th>成交張數</th><th class="l">觸發關鍵依據</th>
+            </tr>
+          </thead>
+          <tbody id="inflowDualBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    
+  </section>
+
+  <!-- ==================== TAB 8: THREE-BLADE 240MA BREAKOUT (剛破240MA) ==================== -->
+  <section id="tab-blade240" class="tab-pane">
+    <div class="alert-banner alert-blade-240" id="blade240AlertBanner" style="display:none;"></div>
+    <!-- V21.9.3 Three-Blade Fresh 240MA Breakout Analysis Card -->
+    <div class="card" id="blade240Card">
+      <div class="card-hdr">
+        <div class="card-title">⚔️ 三刀流剛突破 240MA 起漲分析 <span class="badge b-purple" id="blade240MetaBadge">掃描中...</span></div>
+        <div class="filter-bar" id="blade240Tabs" style="margin-bottom:0;">
+          <button class="fchip active" data-bmode="all" id="b240TabAll">💎 全部剛破240MA</button>
+          <button class="fchip" data-bmode="trio" id="b240TabTrio">⚔️ 三刀多頭初成</button>
+          <button class="fchip" data-bmode="cross" id="b240TabCross">⚡ 剛破240MA蓄勢</button>
+          <button class="fchip" data-bmode="inflow" id="b240TabInflow">💰 吸金×剛破240MA</button>
+          <button class="fchip" data-bmode="near" id="b240TabNear">🔍 貼近240MA待破</button>
+        </div>
+      </div>
+      <div class="sec-sum-strip" id="blade240Summary"></div>
+      <div class="muted" style="font-size:11px;margin-bottom:7px;" id="blade240Note"></div>
+      <div class="tbl-wrap tbl-sticky-second">
+        <table>
+          <thead>
+            <tr>
+              <th class="c">#</th><th class="l">代號名稱</th><th class="l">突破階段 / 距今</th>
+              <th>現價 / 漲跌%</th><th>60K 240MA (乖離%)</th><th class="l">三刀均線 (20/60/240)</th>
+              <th>資金流入 (法人億)</th><th class="c">量比</th><th>建議買區 / 3%停損</th>
+              <th class="l">起漲關鍵依據（點擊直開60分K）</th>
+            </tr>
+          </thead>
+          <tbody id="blade240Body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    
+  </section>
+
+  <!-- ==================== TAB 9: HOT STOCKS (熱門強股) ==================== -->
+  <section id="tab-hotstocks" class="tab-pane">
+    <!-- V21.9.2 Hot Stocks Multi-Dimensional Analysis Card -->
+    <div class="card" id="hotStocksCard">
+      <div class="card-hdr">
+        <div class="card-title">🔥 全市場熱門股深度分析 <span class="badge b-amber" id="hotStocksMetaBadge">分析中...</span></div>
+        <div class="filter-bar" id="hotStockTabs" style="margin-bottom:0;">
+          <button class="fchip active" data-hmode="hot">🔥 綜合熱度榜</button>
+          <button class="fchip" data-hmode="turnover">💰 成交金額(億)</button>
+          <button class="fchip" data-hmode="spike">💥 爆量量比</button>
+          <button class="fchip" data-hmode="insti">🏦 法人搶籌</button>
+          <button class="fchip" data-hmode="trap">⚠️ 誘多/避雷</button>
+        </div>
+      </div>
+      <div class="sec-sum-strip" id="hotStocksSummary"></div>
+      <div class="muted" style="font-size:11px;margin-bottom:7px;" id="hotStocksNote"></div>
+      <div class="tbl-wrap tbl-sticky-second">
+        <table>
+          <thead>
+            <tr>
+              <th class="c">#</th><th class="l">代號名稱</th><th class="l">熱門定位</th>
+              <th>現價 / 漲跌%</th><th>成交額(億) / 張數</th><th class="c">量比</th>
+              <th>法人(張/億)</th><th>外資 / 投信</th><th class="c">雙流 / 反轉</th>
+              <th>3%停損</th><th class="l">熱門股操作評析</th>
+            </tr>
+          </thead>
+          <tbody id="hotStocksBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    
+  </section>
+
+  <!-- ==================== TAB 10: TOP10 & GAPS (TOP10精選) ==================== -->
+  <section id="tab-top10" class="tab-pane">
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-title">🏆 突破機率 TOP3 焦點卡（含籌碼背離與乖離自動檢核）</div>
+        <span class="badge b-cyan">點擊直開K線與3%試算</span>
+      </div>
+      <div class="grid-3" id="top3Cards"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-title">🔥 主升段候選股 TOP10（買進區、停損、目標與自動警訊）</div>
+      </div>
+      <div class="tbl-wrap tbl-sticky-second">
+        <table>
+          <thead>
+            <tr>
+              <th class="c">#</th><th class="l">代號名稱</th><th class="c">V21</th><th class="c">RS</th>
+              <th>現價</th><th>漲跌</th><th>VWAP成本</th><th>3%停損</th><th>目標1/2</th>
+              <th>法人(張)</th><th class="l">自動警訊</th><th class="l">60分K三刀流</th>
+            </tr>
+          </thead>
+          <tbody id="top10Body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-title">🚀 跳空突破與未回補分析</div>
+        <button class="btn btn-sm" onclick="jumpToSectorFlow()">💰 切換資金板塊頁 →</button>
+      </div>
+      <div class="tbl-wrap tbl-sticky-first">
+        <table>
+          <thead><tr><th class="l">代號名稱</th><th>收盤</th><th>漲跌</th><th>V21</th><th>法人(張)</th><th class="l">缺口狀態</th></tr></thead>
+          <tbody id="gapBody"></tbody>
+        </table>
+      </div>
+    </div>
+  
+  </section>
+
+  <!-- ==================== TAB 11: MITAKE K-LINE (三竹K線) ==================== -->
   <!-- ==================== TAB 4: MITAKE K-LINE & CALCULATOR ==================== -->
   <section id="tab-kline" class="tab-pane">
     <div class="card" id="klineTopBarCard" style="padding:10px 12px;">
@@ -959,6 +1225,9 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
     </div>
   </section>
 
+  
+
+  <!-- ==================== TAB 12: FULL SCREENER (智慧選股) ==================== -->
   <!-- ==================== TAB 5: FULL SCREENER ==================== -->
   <section id="tab-screener" class="tab-pane">
     <div class="card">
@@ -1046,15 +1315,89 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
       </div>
     </div>
   </section>
+
+
+  <!-- ==================== TAB 13: DEEP CHARTS & STRATEGY (深度圖表) ==================== -->
+  <section id="tab-charts" class="tab-pane">
+    <div class="grid-2">
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">📈 大盤 V21 總分與 20MA 廣度趨勢（近30日）</div>
+            <span class="badge b-cyan" id="trendPointsBadge">累積紀錄中</span>
+          </div>
+          <canvas id="trendCanvas" class="chart-cv" height="235"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-hdr">
+            <div class="card-title">🧭 V21 五大構面得分體檢</div>
+            <span class="badge b-amber" id="scoreDeltaBadge"></span>
+          </div>
+          <canvas id="pillarCanvas" class="chart-cv" height="235"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <div class="card-title">📊 全市場 <span id="distTotalCnt">2,140</span> 檔 V21 評分分布</div>
+          <span class="muted" style="font-size:11px;" id="distStatsTxt"></span>
+        </div>
+        <canvas id="distCanvas" class="chart-cv" height="225"></canvas>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">🚨 市場風險警示</div></div>
+          <ul id="warningList" style="padding-left:18px;font-size:12px;display:flex;flex-direction:column;gap:6px;"></ul>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">🧭 隔日操作策略</div></div>
+          <div id="leadLagBox" style="font-size:11.5px;background:var(--panel2);padding:8px;border-radius:8px;margin-bottom:7px;"></div>
+          <ul id="strategyList" style="padding-left:18px;font-size:12px;display:flex;flex-direction:column;gap:5px;"></ul>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><div class="card-title">🔁 模型預測與實績回測</div></div>
+          <div id="backtestBox"></div>
+        </div>
+      </div>
+
+  </section>
+
+  <!-- ==================== TAB 14: 20 INDICATORS SIMULATOR (二十指標) ==================== -->
+  <section id="tab-indicators" class="tab-pane">
+    <div class="card">
+      <div class="card-hdr">
+        <div>
+          <div class="card-title">🎯 V21 二十大指標逐項評分（100分制＋情境試算）</div>
+          <div class="muted" style="font-size:11px;margin-top:2px;">拖曳右側滑桿即時試算大盤分數與倉位定位</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div id="simTotalBox" style="font-size:16px;font-weight:900;"></div>
+          <button class="btn btn-sm" id="btnResetSim">↺ 還原實測</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="c">#</th><th class="l">構面</th><th class="l">項目</th><th class="c">權重</th>
+              <th class="c">前日</th><th class="c">實得</th><th class="c">得分率</th><th class="c">試算微調</th><th class="l">評估依據</th>
+            </tr>
+          </thead>
+          <tbody id="indTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  
+  </section>
 </main>
 
 <!-- Mobile Bottom Navigation -->
 <nav class="bottom-nav" id="mobileNav">
-  <button class="bnav-btn active" data-tab="overview"><span class="ico">📊</span>總覽</button>
-  <button class="bnav-btn" data-tab="sectors"><span class="ico">💰</span>資金板塊</button>
-  <button class="bnav-btn" data-tab="top10"><span class="ico">🔥</span>TOP10</button>
+  <button class="bnav-btn active" data-tab="home"><span class="ico">🏠</span>主選單</button>
+  <button class="bnav-btn" data-tab="watchlist"><span class="ico">⭐</span>自選</button>
+  <button class="bnav-btn" data-tab="advisor"><span class="ico">🩺</span>處置建議</button>
   <button class="bnav-btn" data-tab="kline"><span class="ico">📈</span>K線</button>
-  <button class="bnav-btn" data-tab="screener"><span class="ico">🔎</span>全市場</button>
+  <button class="bnav-btn" data-tab="screener"><span class="ico">🔎</span>選股</button>
 </nav>
 
 <!-- Unified Tools & Import Drawer Modal -->
@@ -1342,7 +1685,7 @@ let watchGroups = {
 let holdings = { "2597": 173.5, "2412": 162.5 }; // 自選股選填成本價（設定即啟用 3% 停損預警）
 
 // UI State
-let activeTab = "overview";
+let activeTab = "home";
 let activeWlGroup = "watch";
 let currentCode = "2597";
 let currentTF = "60m";
@@ -1915,17 +2258,136 @@ function rebuildIndex() {
 }
 
 // ==================== TAB NAVIGATION ====================
+const TAB_META = {
+  home:        { title: "🏠 主選單",            quickLbl: "🔍 查股",    quickFn: () => openQuickSearch() },
+  market:      { title: "📊 大盤行情與位階",     quickLbl: "📉 深度圖表", quickFn: () => switchTab("charts") },
+  watchlist:   { title: "⭐ 自選報價與倉位",     quickLbl: "🩺 持股處置", quickFn: () => switchTab("advisor") },
+  advisor:     { title: "🩺 個人持股處置建議",   quickLbl: "⭐ 改倉位",   quickFn: () => switchTab("watchlist") },
+  sectors:     { title: "💰 台股資金板塊",       quickLbl: "💸 個股吸金", quickFn: () => switchTab("stockinflow") },
+  stockinflow: { title: "💸 個股資金流入分析",   quickLbl: "💰 資金板塊", quickFn: () => switchTab("sectors") },
+  global:      { title: "🌎 國際金融與美股連動", quickLbl: "📊 大盤行情", quickFn: () => switchTab("market") },
+  radar:       { title: "🎯 雙流共振與反轉雷達", quickLbl: "⚔️ 剛破240",  quickFn: () => switchTab("blade240") },
+  blade240:    { title: "⚔️ 三刀流剛破 240MA",   quickLbl: "🎯 雙流雷達", quickFn: () => switchTab("radar") },
+  hotstocks:   { title: "🔥 全市場熱門強股",     quickLbl: "🏆 TOP10",   quickFn: () => switchTab("top10") },
+  top10:       { title: "🏆 TOP10 精選與跳空",   quickLbl: "🔥 熱門強股", quickFn: () => switchTab("hotstocks") },
+  kline:       { title: "📈 三竹K線與3%試算",    quickLbl: "🩺 持股處置", quickFn: () => switchTab("advisor") },
+  screener:    { title: "🔎 智慧選股篩選器",     quickLbl: "⭐ 自選報價", quickFn: () => switchTab("watchlist") },
+  charts:      { title: "📉 深度圖表與警訊策略", quickLbl: "⚖️ 二十指標", quickFn: () => switchTab("indicators") },
+  indicators:  { title: "⚖️ 二十大指標與試算",   quickLbl: "📊 大盤行情", quickFn: () => switchTab("market") }
+};
+
 function switchTab(tab) {
+  if (tab === "overview") tab = "home";
+  if (tab === "tools") {
+    const tm = document.getElementById("toolsModal");
+    if (tm) tm.classList.add("open");
+    return;
+  }
+  if (!TAB_META[tab]) tab = "home";
   activeTab = tab;
+  document.body.classList.toggle("home-mode", tab === "home");
   document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === "tab-" + tab));
   document.querySelectorAll(".nav-tab, .bnav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
-  if (tab === "overview" && ovDeepOpen) { drawTrendChart(); drawPillarChart(); drawDistChart(); }
-  if (tab === "sectors") { renderSectorFlowDeep(); drawSectorChart(); }
+
+  const subBar = document.getElementById("subpageNavBar");
+  const subTitle = document.getElementById("subpageTitle");
+  const subQuick = document.getElementById("btnSubQuickAction");
+  if (subBar) {
+    subBar.classList.toggle("show", tab !== "home");
+    if (subTitle) subTitle.textContent = TAB_META[tab].title;
+    if (subQuick) {
+      subQuick.textContent = TAB_META[tab].quickLbl;
+      subQuick.onclick = TAB_META[tab].quickFn;
+    }
+  }
+
+  if (tab === "home") { updateLauncherBadges(); }
+  if (tab === "charts") { setTimeout(() => { drawTrendChart(); drawPillarChart(); drawDistChart(); }, 30); }
+  if (tab === "sectors") { renderSectorFlowDeep(); setTimeout(() => drawSectorChart(), 30); }
+  if (tab === "stockinflow") { renderStockInflowSection(); }
+  if (tab === "blade240") { renderBlade240Section(); }
+  if (tab === "hotstocks") { renderHotStocksSection(); }
+  if (tab === "top10") { renderTop10AndFlows(); }
+  if (tab === "advisor") { renderPortfolioAdvisory(); }
+  if (tab === "watchlist") { renderOverviewWatchlist(); }
+  if (tab === "radar") { renderDualRadar(); renderSectorInflowDualSection(); }
+  if (tab === "indicators") { renderIndicators(); }
   if (tab === "kline") { renderKlineView(); }
   if (tab === "screener") { renderScreener(); }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 document.querySelectorAll(".nav-tab, .bnav-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+document.querySelectorAll("#launcherGrid .l-tile").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.go)));
+const _btnBackHome = document.getElementById("btnBackHome");
+if (_btnBackHome) _btnBackHome.addEventListener("click", () => switchTab("home"));
+const _btnBrandHome = document.getElementById("btnBrandHome");
+if (_btnBrandHome) _btnBrandHome.addEventListener("click", () => switchTab("home"));
+
+function setLauncherBadge(id, text, cls) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!text) { el.className = "l-badge"; el.textContent = ""; return; }
+  el.className = "l-badge show " + (cls || "cyan");
+  el.textContent = text;
+}
+
+function updateLauncherBadges() {
+  try {
+    const m = appMeta || DEFAULT_META;
+    const ms = Number(m.marketScore || 0);
+    const tx = m.taiex || {};
+    const txClose = tx._live && tx._live.p > 0 ? tx._live.p : tx.close;
+    const txChg = tx._live ? tx._live.ch : tx.chg;
+    const tier = scoreTier(ms);
+
+    const pa = computePortfolioAdvisory();
+    const tMain = document.getElementById("homeTickerMain");
+    if (tMain) {
+      let portStr = `<span class="muted">尚未設持倉</span>`;
+      if (!pa.empty) {
+        const sm = pa.summary;
+        portStr = `持股 <strong>${(sm.totalMktVal/10000).toFixed(1)}萬</strong> <span class="${chgCls(sm.totalRetPct)}" style="font-weight:800;">${fmtSigned(sm.totalRetPct,1,"%")}</span>`;
+      }
+      tMain.innerHTML = `<span>加權 <strong class="${chgCls(txChg)}">${fmtNum(txClose,0)} (${fmtSigned(txChg,2,"%")})</strong></span><span class="muted">｜</span><span>V21 <strong class="cyan">${ms.toFixed(1)} ${tier.label}</strong></span><span class="muted">｜</span><span>${portStr}</span>`;
+    }
+
+    setLauncherBadge("lb-market", ms.toFixed(0) + "分", ms >= 70 ? "red" : (ms >= 55 ? "amber" : "green"));
+
+    const wCnt = (watchGroups && watchGroups.watch) ? watchGroups.watch.length : 0;
+    setLauncherBadge("lb-watchlist", wCnt > 0 ? `${wCnt}檔` : "", "amber");
+
+    if (!pa.empty) {
+      const actCnt = pa.summary.cutCnt + pa.summary.trimCnt;
+      if (pa.summary.cutCnt > 0) setLauncherBadge("lb-advisor", `🚨${actCnt}`, "red");
+      else if (actCnt > 0) setLauncherBadge("lb-advisor", `⚖️${actCnt}`, "amber");
+      else setLauncherBadge("lb-advisor", "✓穩", "green");
+    } else {
+      setLauncherBadge("lb-advisor", "", "");
+    }
+
+    const ua = (m && m.usAnalysis && m.usAnalysis.headline) ? m.usAnalysis : (typeof buildFallbackUsAnalysis === "function" ? buildFallbackUsAnalysis() : null);
+    if (ua && typeof ua.impulsePct === "number") {
+      setLauncherBadge("lb-global", fmtSigned(ua.impulsePct, 1, "%"), ua.impulsePct >= 0 ? "red" : "green");
+    }
+
+    const bullC = allStocks.filter(s => evalDualSignal(s).state === "bull").length;
+    setLauncherBadge("lb-radar", bullC > 0 ? `${bullC}檔` : "", "red");
+
+    const b240 = computeLiveBlade240Analysis();
+    if (b240 && b240.summary && b240.summary.total > 0) {
+      setLauncherBadge("lb-blade240", `${b240.summary.total}檔`, "purple");
+    } else {
+      setLauncherBadge("lb-blade240", "", "");
+    }
+
+    const si = computeLiveStockInflowAnalysis();
+    if (si && si.summary && si.summary.dualInflowCnt > 0) {
+      setLauncherBadge("lb-stockinflow", `${si.summary.dualInflowCnt}`, "red");
+    }
+
+    setLauncherBadge("lb-screener", allStocks.length ? `${Math.round(allStocks.length/100)/10}k` : "", "cyan");
+  } catch (e) {}
+}
 
 // ==================== TAB 1: OVERVIEW ====================
 function renderPortfolioAlerts() {
@@ -2637,6 +3099,7 @@ function renderPortfolioAdvisory() {
   if (rulesEl) {
     rulesEl.innerHTML = `<div style="font-weight:800;font-size:12px;color:#7dd3fc;">🧭 今日盤中與分階段執行紀律</div><ul>${pa.rules.map(r => `<li>${r}</li>`).join("")}</ul>`;
   }
+  updateLauncherBadges();
 }
 
 
@@ -3519,20 +3982,12 @@ function computeLiveBlade240Analysis() {
 
 function jumpToStockInflow(mode = "all") {
   activeStockInflowMode = mode;
-  switchTab("sectors");
-  setTimeout(() => {
-    const el = document.getElementById("stockInflowCard");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, 90);
+  switchTab("stockinflow");
 }
 
 function jumpToBlade240(mode = "all") {
   activeBlade240Mode = mode;
-  switchTab("top10");
-  setTimeout(() => {
-    const el = document.getElementById("blade240Card");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, 90);
+  switchTab("blade240");
 }
 
 function renderStockInflowSection() {
@@ -3830,11 +4285,7 @@ function _computeLiveHotStocksAnalysisCore() {
 
 function jumpToHotStocks(mode = "hot") {
   activeHotMode = mode;
-  switchTab("top10");
-  setTimeout(() => {
-    const el = document.getElementById("hotStocksCard");
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, 90);
+  switchTab("hotstocks");
 }
 
 function renderHotStocksSection() {
@@ -4466,8 +4917,8 @@ function renderOverview() {
 
   const diff = m.marketScore - m.prevScore;
   document.getElementById("scoreDeltaBadge").textContent = `${m.prevScore} → ${m.marketScore.toFixed(1)} (${fmtSigned(diff,1)})`;
-  applyOvDeepState(false);
-  if (ovDeepOpen) { drawTrendChart(); drawPillarChart(); drawDistChart(); }
+  updateLauncherBadges();
+  if (activeTab === "charts") { drawTrendChart(); drawPillarChart(); drawDistChart(); }
 }
 
 function drawTrendChart() {
@@ -4886,7 +5337,7 @@ function jumpToSectorFlow(dir, indName) {
 
 function jumpToInflowDual(mode = "rev") {
   activeInflowDualMode = mode;
-  switchTab("sectors");
+  switchTab("radar");
   setTimeout(() => {
     const el = document.getElementById("sectorInflowDualCard");
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -6632,7 +7083,8 @@ document.getElementById("portAdvTabs").addEventListener("click", e => {
   activePortAdvMode = b.dataset.pamode;
   renderPortfolioAdvisory();
 });
-document.getElementById("btnTogglePortAdv").addEventListener("click", () => {
+const _btnTglPa = document.getElementById("btnTogglePortAdv");
+if (_btnTglPa) _btnTglPa.addEventListener("click", () => {
   portAdvCollapsed = !portAdvCollapsed;
   renderPortfolioAdvisory();
 });
@@ -6681,7 +7133,8 @@ function applyOvDeepState(redraw = false) {
     setTimeout(() => { drawTrendChart(); drawPillarChart(); drawDistChart(); }, 40);
   }
 }
-document.getElementById("btnToggleOvDeep").addEventListener("click", () => {
+const _btnTglOv = document.getElementById("btnToggleOvDeep");
+if (_btnTglOv) _btnTglOv.addEventListener("click", () => {
   ovDeepOpen = !ovDeepOpen;
   try { localStorage.setItem(LS_OV_DEEP, ovDeepOpen ? "1" : "0"); } catch (e) {}
   applyOvDeepState(true);
@@ -6854,10 +7307,12 @@ document.getElementById("btnImportBackup").addEventListener("click", async () =>
 function renderAll() {
   invalidateAnalyticsCache();
   renderOverview(); renderIndicators(); renderTop10AndFlows(); renderKlineView(); renderScreener(); updateDateSyncAudit();
+  document.body.classList.toggle("home-mode", activeTab === "home");
+  updateLauncherBadges();
 }
 
 window.addEventListener("resize", () => {
-  if (activeTab === "overview" && ovDeepOpen) { drawTrendChart(); drawPillarChart(); drawDistChart(); }
+  if (activeTab === "charts") { drawTrendChart(); drawPillarChart(); drawDistChart(); }
   if (activeTab === "sectors") drawSectorChart();
   if (activeTab === "kline") drawKlineCanvas();
 });
