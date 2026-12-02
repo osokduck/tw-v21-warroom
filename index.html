@@ -358,6 +358,17 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
   background:rgba(239,68,68,.14); border:1px solid rgba(239,68,68,.55); border-radius:8px;
   padding:7px 10px; font-size:11.5px; color:#fecaca; margin-bottom:8px; display:none;
 }
+.adv-stage-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:7px; margin-bottom:9px; }
+.adv-stage-box { background:#0f1623; border:1px solid var(--border); border-radius:9px; padding:8px 10px; font-size:11.5px; }
+.adv-stage-box.s0 { border-color:rgba(245,158,11,.45); }
+.adv-stage-box.s1 { border-color:rgba(56,189,248,.48); background:linear-gradient(135deg, rgba(14,34,54,.72), rgba(15,22,35,.95)); }
+.adv-stage-box.s2 { border-color:rgba(34,197,94,.48); background:linear-gradient(135deg, rgba(14,34,26,.72), rgba(15,22,35,.95)); }
+.adv-rules-box { background:#0f1623; border:1px solid var(--border); border-radius:9px; padding:9px 11px; margin-top:9px; font-size:11.5px; }
+.adv-rules-box ul { padding-left:17px; margin-top:4px; display:flex; flex-direction:column; gap:4px; }
+.kl-hold-adv { background:rgba(15,22,35,.92); border:1px solid rgba(56,189,248,.42); border-radius:8px; padding:7px 9px; margin-top:6px; font-size:11px; }
+.kl-hold-adv.cut { border-color:rgba(239,68,68,.65); background:rgba(239,68,68,.10); }
+.kl-hold-adv.trim { border-color:rgba(245,158,11,.6); background:rgba(245,158,11,.09); }
+.kl-hold-adv.hold { border-color:rgba(34,197,94,.5); background:rgba(34,197,94,.08); }
 
 .deep-toggle-bar {
   display:flex; align-items:center; justify-content:space-between; gap:8px;
@@ -488,6 +499,29 @@ tbody tr.clickable:hover td:nth-child(2) { background: #18263b; }
       <div class="port-warn" id="portfolioCapWarn"></div>
       <div class="port-strip" id="portfolioDashboardStrip"></div>
       <div class="tbl-wrap tbl-sticky-first" id="ovWatchBox"></div>
+    </div>
+
+    <!-- V21.9.4 Personal Holdings Professional Diagnosis & Rebalancing Advisor -->
+    <div class="card" id="portfolioAdvisorCard">
+      <div class="card-hdr">
+        <div class="card-title">🩺 個人持股專業體檢與操作建議 <span class="badge b-cyan" id="portAdvMetaBadge">待設定持倉</span></div>
+        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btnCopyPortAdv">📋 複製體檢建議</button>
+          <button class="btn btn-sm" id="btnTogglePortAdv">收合 ▲</button>
+        </div>
+      </div>
+      <div id="portfolioAdvisorBody">
+        <div class="ralert-list" id="portAdvStructAlerts" style="margin-top:0;margin-bottom:9px;"></div>
+        <div class="adv-stage-grid" id="portAdvPhasedPlan"></div>
+        <div class="filter-bar" id="portAdvTabs" style="margin-bottom:7px;">
+          <button class="fchip active" data-pamode="all" id="paTabAll">📋 全部持股 (0)</button>
+          <button class="fchip" data-pamode="cut" id="paTabCut">🔴 優先止血/汰弱 (0)</button>
+          <button class="fchip" data-pamode="trim" id="paTabTrim">⚖️ 鎖利/逢彈減碼 (0)</button>
+          <button class="fchip" data-pamode="hold" id="paTabHold">✅ 續抱/觀察 (0)</button>
+        </div>
+        <div class="tbl-wrap tbl-sticky-second" id="portAdvTableWrap"></div>
+        <div class="adv-rules-box" id="portAdvRulesBox"></div>
+      </div>
     </div>
 
     <!-- Primary Decision Layer 3: Dual-Stream Bullish / Bearish Radar -->
@@ -2083,7 +2117,528 @@ async function loadCloudSectorFlow() {
       if (activeTab === "sectors") { renderSectorFlowDeep(); drawSectorChart(); }
     }
   } catch (e) {}
+
+  renderPortfolioAdvisory();
 }
+// ==================== V21.9.4 PERSONAL PORTFOLIO ADVISORY ENGINE ====================
+let activePortAdvMode = "all";
+let portAdvCollapsed = false;
+
+const CORE_ETF_CODES = new Set([
+  "0050", "006208", "0056", "00878", "00919", "00713", "00692", "00850",
+  "00929", "00918", "00915", "00940", "00646", "00662", "00757", "00858", "009816"
+]);
+const ELEC_SUPPLY_INDS = new Set([
+  "半導體業", "電子零組件業", "其他電子業", "電腦及週邊設備業",
+  "光電業", "通信網路業", "玻璃陶瓷", "電子通路業", "數位雲端", "資訊服務業"
+]);
+
+function classifyHoldingCluster(s) {
+  if (!s) return "其他";
+  const code = normCode(s.c);
+  const name = String(s.n || "");
+  if (s.i === "ETF") {
+    if (CORE_ETF_CODES.has(code) || /台灣50|高股息|高息|標普|S&P|TOP50|市值/i.test(name)) return "大盤／核心ETF";
+    if (/半導體|科技|AI|5G|電動車|晶片|費半/i.test(name)) return "電子／半導體供應鏈";
+    return "主題型ETF";
+  }
+  if (ELEC_SUPPLY_INDS.has(s.i)) return "電子／半導體供應鏈";
+  return s.i || "其他";
+}
+
+function getHoldingAssetKind(s) {
+  if (!s) return "stock";
+  const code = normCode(s.c);
+  const name = String(s.n || "");
+  if (s.i === "ETF") {
+    if (CORE_ETF_CODES.has(code) || /台灣50|高股息|高息|標普|S&P|TOP50|市值/i.test(name)) return "core_etf";
+    return "sector_etf";
+  }
+  return "stock";
+}
+
+function computePortfolioAdvisory() {
+  const m = appMeta || DEFAULT_META;
+  const { map: secMap } = getSectorInfoMap();
+  const ua = (m && m.usAnalysis && m.usAnalysis.headline) ? m.usAnalysis : (typeof buildFallbackUsAnalysis === "function" ? buildFallbackUsAnalysis() : null);
+  const usImp = ua ? Number(ua.impulsePct || 0) : 0;
+  const soxChg = ua ? Number(ua.soxChg || 0) : 0;
+  const mktScore = Number(m.marketScore || 50);
+  const posAdvice = m.positionAdvice || "30%～45%";
+  const capUpper = parsePosCapUpper(posAdvice);
+  const mktTxChg = Number((m.taiex && m.taiex._live ? m.taiex._live.ch : (m.taiex ? m.taiex.chg : 0)) || 0);
+  const sb = computeSyncedBreadth();
+  const isBounceWindow = (mktTxChg >= 0.4 || usImp >= 1.0 || soxChg >= 1.5);
+  const isBearMarket = (mktScore < 55);
+  const capYuan = Math.max(10000, Number(totalCapitalWan || 100) * 10000);
+
+  const seen = new Set();
+  const rawList = [];
+  watchGroups.watch.concat(Object.keys(holdings || {})).forEach(rawC => {
+    const code = normCode(rawC);
+    if (seen.has(code)) return;
+    seen.add(code);
+    const s = stockMap[code];
+    const h = getHoldingObj(code);
+    if (!s || !h || !(h.cost > 0) || !(h.lots > 0)) return;
+    const costVal = h.cost * h.lots * 1000;
+    const mktVal = s.p * h.lots * 1000;
+    const pnl = Math.round(mktVal - costVal);
+    const retPct = +(((s.p / h.cost) - 1) * 100).toFixed(2);
+    const breakevenPct = retPct < 0 ? +(((h.cost / Math.max(s.p, 0.01)) - 1) * 100).toFixed(1) : 0;
+    rawList.push({ s, h, costVal, mktVal, pnl, retPct, breakevenPct });
+  });
+
+  if (!rawList.length) {
+    return {
+      empty: true, items: [], structAlerts: [], rules: [],
+      summary: { heldCnt: 0, totalCostVal: 0, totalMktVal: 0, totalPnl: 0, totalRetPct: 0, capYuan, capUpper, posAdvice, exposurePct: 0 }
+    };
+  }
+
+  let totalCostVal = 0, totalMktVal = 0, totalGrossProfit = 0, totalGrossLoss = 0, slHitCnt = 0;
+  rawList.forEach(x => {
+    totalCostVal += x.costVal;
+    totalMktVal += x.mktVal;
+    if (x.pnl > 0) totalGrossProfit += x.pnl;
+    else if (x.pnl < 0) totalGrossLoss += x.pnl;
+    if (x.s.p <= x.h.cost * 0.97) slHitCnt++;
+  });
+
+  const totalPnl = Math.round(totalMktVal - totalCostVal);
+  const totalRetPct = totalCostVal > 0 ? +((totalPnl / totalCostVal) * 100).toFixed(2) : 0;
+  const effectiveBaseYuan = Math.max(capYuan, totalMktVal);
+  const capUnderstated = totalMktVal > capYuan * 1.02;
+  const exposurePct = +(totalMktVal / effectiveBaseYuan * 100).toFixed(1);
+  const rawExposurePct = +(totalMktVal / capYuan * 100).toFixed(1);
+  const isOverCap = exposurePct > capUpper || rawExposurePct > capUpper;
+
+  const clusterMap = {};
+  rawList.forEach(x => {
+    const cl = classifyHoldingCluster(x.s);
+    if (!clusterMap[cl]) clusterMap[cl] = { name: cl, cnt: 0, loseCnt: 0, mktVal: 0, pnl: 0, codes: [] };
+    clusterMap[cl].cnt++;
+    if (x.pnl < 0) clusterMap[cl].loseCnt++;
+    clusterMap[cl].mktVal += x.mktVal;
+    clusterMap[cl].pnl += x.pnl;
+    clusterMap[cl].codes.push(x.s.c + " " + x.s.n);
+  });
+
+  const items = rawList.map(x => {
+    const s = x.s, h = x.h;
+    const mktWeight = totalMktVal > 0 ? +(x.mktVal / totalMktVal * 100).toFixed(1) : 0;
+    const lossShare = (x.pnl < 0 && totalGrossLoss < 0) ? +(x.pnl / totalGrossLoss * 100).toFixed(1) : 0;
+    const profitShare = (x.pnl > 0 && totalGrossProfit > 0) ? +(x.pnl / totalGrossProfit * 100).toFixed(1) : 0;
+    const kind = getHoldingAssetKind(s);
+    const cluster = classifyHoldingCluster(s);
+    const ds = evalDualSignal(s);
+    const fl = evalStockInflow(s);
+    const b240 = evalBlade240Breakout(s);
+    const rv = evalReversalBuy(s, secMap[s.i]);
+    const ma20_60 = (Array.isArray(s.bm) && s.bm[0] > 0) ? Number(s.bm[0]) : (s.vw > 0 ? Number(s.vw) : 0);
+    const ma240_60 = b240 && b240.m240 > 0 ? b240.m240 : null;
+    const slCost3 = +(h.cost * 0.97).toFixed(2);
+    const slHit = s.p <= slCost3;
+    const isBladeBull = Boolean(s.b && s.b.indexOf("三刀多頭") >= 0);
+
+    let group = "hold";
+    let priorityRank = 3;
+    let priorityLabel = "核心留倉";
+    let priorityCls = "b-cyan";
+    let actionLabel = "✅ 續抱";
+    let actionCls = "b-down";
+    let stage = 0;
+    let trimLots = 0;
+    let actionShort = "續抱不動";
+    let defensePx = ma20_60 > 0 ? `60K 20MA ${fmtNum(ma20_60)}` : `3%停損 ${fmtNum(s.sl)}`;
+    let reason = "";
+
+    const roundLots = (v) => {
+      if (v <= 0) return 0;
+      if (h.lots >= 2) return Math.max(1, Math.round(v));
+      if (h.lots >= 1) return +(Math.round(v * 2) / 2).toFixed(2);
+      return +Math.max(0.05, +(v.toFixed(2)));
+    };
+
+    if (kind === "core_etf") {
+      group = "hold"; priorityRank = 3; priorityLabel = "核心留倉"; priorityCls = "b-cyan";
+      actionLabel = x.retPct < -12 ? "🟡 核心續抱(不急攤)" : "✅ 續抱（核心底倉）";
+      actionCls = x.retPct < -12 ? "b-amber" : "b-down";
+      stage = 0; trimLots = 0;
+      actionShort = "長線底倉不動";
+      defensePx = "波段/長線配置";
+      reason = x.retPct >= 0
+        ? `大盤／核心 ETF（報酬 ${fmtSigned(x.retPct,1,"%")}），穩健參與指數行情，作底倉續抱不需短線進出。`
+        : `屬分散型大盤／高息核心 ETF，無單一公司風險；大盤站穩轉強前先留倉觀望、暫不急著攤平。`;
+    } else if (kind === "sector_etf") {
+      if (x.retPct < -22) {
+        group = "trim"; priorityRank = 2; priorityLabel = "第 2 優先"; priorityCls = "b-amber";
+        actionLabel = "⚠️ 逢反彈減碼"; actionCls = "b-amber";
+        stage = 2; trimLots = roundLots(h.lots * 0.5);
+        actionShort = `反彈先減 ${trimLots} 張`;
+        defensePx = ma20_60 > 0 ? `60K 20MA ${fmtNum(ma20_60)}` : `破前低全退`;
+        reason = `產業型 ETF 套牢達 ${fmtSigned(x.retPct,1,"%")}（回本需漲 +${x.breakevenPct}%），趁族群反彈先縮減一半敞口、絕不攤平。`;
+      } else if (x.retPct <= -3 && mktWeight <= 15) {
+        group = "hold"; priorityRank = 3; priorityLabel = "核心留倉"; priorityCls = "b-cyan";
+        actionLabel = "🟡 暫時續抱觀察"; actionCls = "b-amber";
+        stage = 0; trimLots = 0;
+        actionShort = "暫留觀察（不攤平）";
+        defensePx = `守近期低點 / 不加碼`;
+        reason = `一籃子產業 ETF 無單一公司風險且市值佔比僅 ${mktWeight}%（金額可控）${soxChg >= 1.5 ? `；受惠美股費半 ${fmtSigned(soxChg,1,"%")} 帶動` : ""}，先留倉觀察、絕不攤平。`;
+      } else if (x.retPct > 0 && mktWeight >= 30) {
+        group = "trim"; priorityRank = 1; priorityLabel = "第 1 優先"; priorityCls = "b-up";
+        actionLabel = "⚖️ 續抱＋分批鎖利"; actionCls = "b-purple";
+        stage = 1; trimLots = roundLots(h.lots * 0.5);
+        actionShort = `逢高先鎖利 ${trimLots} 張`;
+        defensePx = ma20_60 > 0 ? `60K 20MA ${fmtNum(ma20_60)}` : `3%移動停利 ${fmtNum(s.sl)}`;
+        reason = `單檔產業 ETF 佔比達 ${mktWeight}% 偏高，建議逢高先減碼 ${trimLots} 張落袋，剩餘部位設移動停利。`;
+      } else {
+        group = "hold"; priorityRank = 3; priorityLabel = "核心留倉"; priorityCls = "b-cyan";
+        actionLabel = "✅ 續抱"; actionCls = "b-down";
+        stage = 0; trimLots = 0; actionShort = "續抱觀察";
+        reason = `產業 ETF 波動相對個股分散，目前損益可控（${fmtSigned(x.retPct,1,"%")}），依族群強弱滾動追蹤即可。`;
+      }
+    } else {
+      if (x.retPct <= -30) {
+        const isTopWound = (x.retPct <= -38 || lossShare >= 35);
+        const isSmallQuickExit = (x.retPct <= -33 && x.mktVal <= 120000);
+        group = "cut";
+        stage = (isTopWound || isSmallQuickExit) ? 1 : 2;
+        priorityRank = stage;
+        priorityLabel = stage === 1 ? "第 1 優先" : "第 2 優先";
+        priorityCls = stage === 1 ? "b-up" : "b-amber";
+        actionLabel = isTopWound ? "🔴 最優先止血處置" : (stage === 1 ? "🔴 優先汰弱賣出" : "🔴 逢彈減碼／止血");
+        actionCls = "b-up";
+        trimLots = h.lots;
+        actionShort = isBounceWindow
+          ? (stage === 1 ? `趁反彈分批撤出 (${h.lots}張)` : `不過60K 20MA分批出清`)
+          : `破前低無條件止血 (${h.lots}張)`;
+        defensePx = ma20_60 > 0 ? `壓力 60K 20MA ${fmtNum(ma20_60)}` : `破近期低點全退`;
+        reason = `虧損 ${fmtSigned(x.retPct,1,"%")}（佔總虧損 ${lossShare}%，回本需漲 +${x.breakevenPct}%），遠超 3% 停損紀律且資金長期卡死；V21 ${s.s}｜法人 ${fmtSigned(s.il,0)}張。${isBounceWindow ? "趁今日反彈紅盤拿較佳賣價撤出，" : ""}絕不可攤平，若強勢帶量站上 60K 20MA 則改守盤中起漲低點。`;
+      } else if (x.retPct <= -12) {
+        const isWeakTech = (s.s < 50 && s.il < 0 && !isBladeBull);
+        group = isWeakTech ? "cut" : "trim";
+        stage = 2; priorityRank = 2; priorityLabel = "第 2 優先"; priorityCls = "b-amber";
+        actionLabel = isWeakTech ? "🔴 逢彈汰弱減碼" : "⚠️ 逢反彈減碼";
+        actionCls = isWeakTech ? "b-up" : "b-amber";
+        trimLots = h.lots >= 2 ? Math.floor(h.lots / 2) : (isWeakTech ? h.lots : roundLots(h.lots * 0.5));
+        actionShort = trimLots >= h.lots ? `反彈逢壓出清 (${h.lots}張)` : `反彈先減 ${trimLots} 張，剩餘守前低`;
+        defensePx = ma20_60 > 0 ? `60K 20MA ${fmtNum(ma20_60)}` : `破前低全出`;
+        reason = `套牢 ${fmtSigned(x.retPct,1,"%")}（回本需漲 +${x.breakevenPct}%），V21 ${s.s}｜法人 ${fmtSigned(s.il,0)}張；反彈碰月線或 60K 20MA 遇壓優先減碼 ${trimLots} 張回收現金，跌破前低全數止損。`;
+      } else if (x.retPct <= -3) {
+        if (ds.state === "bear" || (s.s < 50 && s.il < 0)) {
+          group = "cut"; stage = 2; priorityRank = 2; priorityLabel = "第 2 優先"; priorityCls = "b-up";
+          actionLabel = "🔴 嚴守3%停損"; actionCls = "b-up";
+          trimLots = h.lots;
+          actionShort = `跌破成本3%停損出清`;
+          defensePx = `成本3%線 ${fmtNum(slCost3)}`;
+          reason = `已觸發成本 3% 停損（${fmtNum(slCost3)}）且 V21 ${s.s} 偏弱／法人賣超 ${fmtSigned(s.il,0)}張，趁虧損仍小果斷執行紀律，避免滾成深套。`;
+        } else if (rv.active || ds.state === "bull" || fl.isDualIn) {
+          group = "hold"; stage = 0; priorityRank = 3; priorityLabel = "觀察留倉"; priorityCls = "b-cyan";
+          actionLabel = "🟡 觀察(嚴守前低)"; actionCls = "b-amber";
+          trimLots = 0; actionShort = "守前低／不攤平";
+          defensePx = `嚴守 ${fmtNum(s.sl)}`;
+          reason = `雖略破成本 3%，但盤面出現轉強／吸金訊號（V21 ${s.s}｜${ds.label}），可給短線觀察緩衝但破 ${fmtNum(s.sl)} 須立即停損。`;
+        } else {
+          group = "trim"; stage = 2; priorityRank = 2; priorityLabel = "第 2 優先"; priorityCls = "b-amber";
+          actionLabel = "⚠️ 觸停損先減半"; actionCls = "b-amber";
+          trimLots = roundLots(h.lots * 0.5);
+          actionShort = `先減 ${trimLots} 張控風險`;
+          defensePx = `成本3%線 ${fmtNum(slCost3)}`;
+          reason = `跌破成本 3% 防線（${fmtSigned(x.retPct,1,"%")}），先減碼 ${trimLots} 張降低部位，剩餘守近期低點、不攤平。`;
+        }
+      } else if (x.retPct > 0) {
+        const isOverConcentrated = (mktWeight >= 28);
+        const isHighBiasOrDiv = (ds.bias > 6 && s.il < -100) || (ds.bias > 10);
+        if (isOverConcentrated) {
+          group = "trim"; stage = 1; priorityRank = 1; priorityLabel = "第 1 優先"; priorityCls = "b-up";
+          actionLabel = "⚖️ 續抱＋分批鎖利"; actionCls = "b-purple";
+          trimLots = h.lots >= 2 ? Math.floor(h.lots / 2) : roundLots(h.lots * 0.5);
+          const remLots = +(h.lots - trimLots).toFixed(2);
+          actionShort = `逢高先鎖利 ${trimLots} 張，留 ${remLots} 張移動停利`;
+          defensePx = ma20_60 > 0 ? `移動停利 60K 20MA ${fmtNum(ma20_60)}` : `移動停利 ${fmtNum(s.sl)}`;
+          reason = `獲利 ${fmtSigned(x.retPct,1,"%")}（+${fmtInt(x.pnl)}元），但單檔佔總市值高達 ${mktWeight}%（貢獻總獲利 ${profitShare}%），集中度過高；建議急漲乖離大時先調節 ${trimLots} 張鎖利降險，剩餘 ${remLots} 張守 60K 20MA 續抱波段。`;
+        } else if (isHighBiasOrDiv || (isOverCap && s.s < 55 && x.retPct >= 5)) {
+          group = "trim"; stage = 2; priorityRank = 2; priorityLabel = "第 2 優先"; priorityCls = "b-amber";
+          actionLabel = "⚖️ 逢高分批鎖利"; actionCls = "b-purple";
+          trimLots = roundLots(h.lots * 0.5);
+          actionShort = `逢高調節 ${trimLots} 張落袋`;
+          defensePx = ma20_60 > 0 ? `60K 20MA ${fmtNum(ma20_60)}` : `3%移動停利 ${fmtNum(s.sl)}`;
+          reason = `帳面獲利 ${fmtSigned(x.retPct,1,"%")}，但${isHighBiasOrDiv ? `乖離偏高 (${fmtSigned(ds.bias,1,"%")}) 或法人調節 (${fmtSigned(s.il,0)}張)` : `大盤水位超標且 V21 ${s.s} 轉弱`}，建議先獲利了結 ${trimLots} 張落袋為安。`;
+        } else {
+          group = "hold"; stage = 0; priorityRank = 3; priorityLabel = "核心留倉"; priorityCls = "b-cyan";
+          actionLabel = "✅ 續抱（移動停利）"; actionCls = "b-down";
+          trimLots = 0; actionShort = "續抱＋上移防守點";
+          defensePx = ma20_60 > 0 ? `60K 20MA ${fmtNum(ma20_60)}` : `3%停利 ${fmtNum(s.sl)}`;
+          reason = `獲利 ${fmtSigned(x.retPct,1,"%")} 且佔比健康（${mktWeight}%），V21 ${s.s}｜${ds.label}；抱牢波段並以 60K 20MA 保護獲利。`;
+        }
+      } else {
+        if (ds.state === "bear") {
+          group = "trim"; stage = 2; priorityRank = 2; priorityLabel = "第 2 優先"; priorityCls = "b-amber";
+          actionLabel = "⚠️ 雙流轉空警戒"; actionCls = "b-amber";
+          trimLots = roundLots(h.lots * 0.5);
+          actionShort = `轉弱先減 ${trimLots} 張`;
+          defensePx = `成本3%線 ${fmtNum(slCost3)}`;
+          reason = `雖尚未跌破成本 3%，但已觸發看跌雙流訊號，建議預先減碼控險，破 ${fmtNum(slCost3)} 全退。`;
+        } else {
+          group = "hold"; stage = 0; priorityRank = 3; priorityLabel = "觀察留倉"; priorityCls = "b-cyan";
+          actionLabel = "✅ 續抱觀察"; actionCls = "b-down";
+          trimLots = 0; actionShort = "守 3% 停損續抱";
+          defensePx = `成本3%線 ${fmtNum(slCost3)}`;
+          reason = `損益接近成本區（${fmtSigned(x.retPct,1,"%")}），嚴守成本 3% 停損 ${fmtNum(slCost3)} 即可。`;
+        }
+      }
+    }
+
+    const freedCash = Math.round(trimLots * s.p * 1000);
+    return Object.assign({}, x, {
+      mktWeight, lossShare, profitShare, kind, cluster, ds, fl, b240, rv,
+      ma20_60, ma240_60, slCost3, slHit,
+      group, priorityRank, priorityLabel, priorityCls, actionLabel, actionCls,
+      stage, trimLots, freedCash, actionShort, defensePx, reason
+    });
+  });
+
+  items.sort((a, b) => (a.priorityRank - b.priorityRank) || (a.stage - b.stage) || (a.pnl - b.pnl) || (b.mktWeight - a.mktWeight));
+
+  const structAlerts = [];
+  const losers = items.filter(x => x.pnl < 0).sort((a, b) => a.pnl - b.pnl);
+  const deepLosers = items.filter(x => x.retPct <= -20);
+  if (losers.length >= 2 && totalGrossLoss < 0) {
+    const top2 = losers.slice(0, 2);
+    const top2Share = +(((top2[0].pnl + top2[1].pnl) / totalGrossLoss) * 100).toFixed(1);
+    const top3 = losers.slice(0, 3);
+    const top3Share = top3.length >= 3 ? +(((top3[0].pnl + top3[1].pnl + top3[2].pnl) / totalGrossLoss) * 100).toFixed(1) : top2Share;
+    if (deepLosers.length > 0 || top2Share >= 60) {
+      structAlerts.push({
+        level: "danger",
+        tag: "🚨 重傷虧損集中",
+        title: `前 ${Math.min(2, losers.length)} 檔（${top2.map(x => x.s.c + " " + x.s.n).join("、")}）即佔總虧損 ${top2Share}%` + (top3.length >= 3 ? `（前 3 檔佔 ${top3Share}%）` : ""),
+        detail: `帳面總虧損 ${fmtInt(totalGrossLoss)} 元，共 ${slHitCnt} 檔觸發 3% 停損紅燈` + (deepLosers.length ? `，其中 ${deepLosers.length} 檔套牢逾 -20%（回本難度高，切忌攤平）。` : "。")
+      });
+    }
+  } else if (slHitCnt > 0) {
+    structAlerts.push({
+      level: "warn",
+      tag: "⚠️ 停損紅燈觸發",
+      title: `目前共 ${slHitCnt} 檔持股跌破買進成本 -3% 防線`,
+      detail: `建議依下方逐檔檢核表確認 60 分 K 20MA 與法人動向，及早控管風險。`
+    });
+  }
+
+  const biggest = items.slice().sort((a, b) => b.mktWeight - a.mktWeight)[0];
+  if (biggest && biggest.kind !== "core_etf" && biggest.mktWeight >= 28) {
+    structAlerts.push({
+      level: biggest.mktWeight >= 35 ? "danger" : "warn",
+      tag: "⚖️ 單一持股過重",
+      title: `${biggest.s.c} ${biggest.s.n} 單檔市值 ${(biggest.mktVal/10000).toFixed(1)} 萬，佔總持股高達 ${biggest.mktWeight}%`,
+      detail: (biggest.profitShare >= 50 ? `同時貢獻帳面總獲利的 ${biggest.profitShare}%（+${fmtInt(biggest.pnl)}元），一旦反轉回吐將重創淨值；` : "") + `建議單一持股上限控制在 20%～25%，逢高分批鎖利。`
+    });
+  }
+
+  const clusters = Object.values(clusterMap).sort((a, b) => b.mktVal - a.mktVal);
+  const topCl = clusters.find(c => c.name !== "大盤／核心ETF");
+  if (topCl) {
+    const clShare = +(topCl.mktVal / totalMktVal * 100).toFixed(1);
+    if ((clShare >= 42 && topCl.cnt >= 2) || topCl.loseCnt >= 3) {
+      structAlerts.push({
+        level: topCl.loseCnt >= 3 ? "danger" : "warn",
+        tag: "🔗 同族群連動風險",
+        title: `「${topCl.name}」共 ${topCl.cnt} 檔合計 ${(topCl.mktVal/10000).toFixed(1)} 萬（佔總市值 ${clShare}%）` + (topCl.loseCnt >= 2 ? `，其中 ${topCl.loseCnt} 檔同步套牢` : ""),
+        detail: `涵蓋：${topCl.codes.slice(0, 6).join("、")}。同供應鏈易呈「一損俱損」，減碼應優先汰除該族群中最弱勢標的。`
+      });
+    }
+  }
+
+  const mktToneText = isBounceWindow
+    ? `今日大盤／美股偏多反彈（加權 ${fmtSigned(mktTxChg,2,"%")}｜美股脈衝 ${fmtSigned(usImp,2,"%")}），正是「趁反彈汰弱留強、降倉拿好價」的黃金窗口，非進場攤平深套股時機。`
+    : (isBearMarket
+      ? `大盤 V21 僅 ${mktScore.toFixed(1)} 分偏弱，嚴守現金防守與 3% 停損紀律，暫不追高開新倉。`
+      : `大盤 V21 ${mktScore.toFixed(1)} 分（站上 20MA 廣度 ${sb.above20ma}%），建議維持水位在 ${posAdvice} 內，汰弱換強聚焦雙流主流股。`);
+  structAlerts.push({
+    level: isOverCap ? "warn" : "ok",
+    tag: isOverCap ? "🧭 大盤位階與降倉窗口" : "✅ 水位符合位階風控",
+    title: `大盤 V21 ${mktScore.toFixed(1)} 分｜建議總倉位 ${posAdvice}（目前持股市值 ${(totalMktVal/10000).toFixed(1)} 萬${capUnderstated ? "｜高於設定操作資金" : `｜佔操作資金 ${rawExposurePct}%`}）`,
+    detail: mktToneText
+  });
+
+  const stage1Items = items.filter(x => x.stage === 1 && x.freedCash > 0);
+  const stage2Items = items.filter(x => x.stage === 2 && x.freedCash > 0);
+  const s1Cash = stage1Items.reduce((a, x) => a + x.freedCash, 0);
+  const s2Cash = stage2Items.reduce((a, x) => a + x.freedCash, 0);
+  const totalFreed = s1Cash + s2Cash;
+  const remAfterS1 = Math.max(0, totalMktVal - s1Cash);
+  const remAfterS2 = Math.max(0, totalMktVal - totalFreed);
+  const pctAfterS1 = +(remAfterS1 / effectiveBaseYuan * 100).toFixed(1);
+  const pctAfterS2 = +(remAfterS2 / effectiveBaseYuan * 100).toFixed(1);
+
+  const rules = [
+    `<strong>操作基調（對應 V21 ${mktScore.toFixed(1)} 分｜建議倉位 ${posAdvice}）</strong>：${isOverCap ? "優先「賣弱換現、降倉控險」，早盤急拉絕不追高開新倉，等總水位回到上限內再佈局新雙流股。" : "總水位已在位階安全區內，嚴格汰弱留強，將收回現金優先轉往 V21 ≥ 60 且 60K 三刀多頭標的。"}`,
+    `<strong>用 60 分 K 20MA（小藍短刀）決定今日賣點</strong>：點擊下方任一持股開 K 線切至 60 分 K——若反彈連小藍 20MA 都站不上或留上影線，即依表執行減碼；若帶量站上 20MA，可改以當日盤中低點為最後防守多抱反彈。`,
+    `<strong>三條帳戶紀律防再重傷</strong>：① 絕不對虧損逾 -15% 個股攤平；② 單一持股上限控制在總資金 20%～25%；③ 未來所有新單觸發成本 3% 停損或破 60K 20MA 立即退場。`
+  ];
+
+  return {
+    empty: false,
+    items,
+    structAlerts,
+    rules,
+    summary: {
+      heldCnt: items.length,
+      totalCostVal, totalMktVal, totalPnl, totalRetPct,
+      totalGrossProfit, totalGrossLoss, slHitCnt,
+      capYuan, effectiveBaseYuan, capUnderstated,
+      exposurePct, rawExposurePct, capUpper, posAdvice, isOverCap,
+      s1Cash, s2Cash, totalFreed, remAfterS1, remAfterS2, pctAfterS1, pctAfterS2,
+      s1Labels: stage1Items.map(x => `${x.s.c}${x.s.n}(-${x.trimLots}張)`),
+      s2Labels: stage2Items.map(x => `${x.s.c}${x.s.n}(-${x.trimLots}張)`),
+      cutCnt: items.filter(x => x.group === "cut").length,
+      trimCnt: items.filter(x => x.group === "trim").length,
+      holdCnt: items.filter(x => x.group === "hold").length
+    }
+  };
+}
+
+function buildPortfolioAdvisoryCopyText(pa) {
+  if (!pa || pa.empty) return "目前尚未設定持倉成本與張數，請先在自選股右側點 ✏️ 設定倉位。";
+  const sm = pa.summary;
+  const lines = [
+    `【V21.9.4 個人持股專業體檢與操作建議｜${appMeta.taiex ? appMeta.taiex.date : ""}】`,
+    `大盤 V21：${Number(appMeta.marketScore || 0).toFixed(1)} 分（建議倉位 ${sm.posAdvice}）`,
+    `持股概況：共 ${sm.heldCnt} 檔｜投入 ${(sm.totalCostVal/10000).toFixed(1)} 萬｜市值 ${(sm.totalMktVal/10000).toFixed(1)} 萬｜損益 ${fmtSigned(sm.totalPnl, 0)} 元 (${fmtSigned(sm.totalRetPct, 2, "%")})`,
+    `水位評估：目前 ${sm.exposurePct}%` + (sm.totalFreed > 0 ? ` → 第1階段降至 ${sm.pctAfterS1}% (回收 ${(sm.s1Cash/10000).toFixed(1)}萬) → 兩階段完成降至 ${sm.pctAfterS2}% (共回收 ${(sm.totalFreed/10000).toFixed(1)}萬)` : "（符合風控水位）"),
+    "",
+    "【結構警示】",
+    ...pa.structAlerts.map(a => `• ${a.tag}：${a.title}`),
+    "",
+    "【逐檔處置建議】",
+    ...pa.items.map((x, i) => `${i+1}. [${x.priorityLabel}] ${x.s.c} ${x.s.n} (${x.h.lots}張｜${fmtSigned(x.retPct,1,"%")} / ${fmtSigned(x.pnl,0)}元｜佔比${x.mktWeight}%${x.breakevenPct > 0 ? `｜回本需+${x.breakevenPct}%` : ""}) → ${x.actionLabel}｜${x.actionShort}${x.freedCash > 0 ? `（估回現${(x.freedCash/10000).toFixed(1)}萬）` : ""}｜防守：${x.defensePx}`)
+  ];
+  return lines.join("\n");
+}
+
+function renderPortfolioAdvisory() {
+  const card = document.getElementById("portfolioAdvisorCard");
+  if (!card) return;
+  const metaBadge = document.getElementById("portAdvMetaBadge");
+  const bodyWrap = document.getElementById("portfolioAdvisorBody");
+  const toggleBtn = document.getElementById("btnTogglePortAdv");
+  const alertEl = document.getElementById("portAdvStructAlerts");
+  const planEl = document.getElementById("portAdvPhasedPlan");
+  const tblWrap = document.getElementById("portAdvTableWrap");
+  const rulesEl = document.getElementById("portAdvRulesBox");
+  const tabsEl = document.getElementById("portAdvTabs");
+
+  if (bodyWrap) bodyWrap.style.display = portAdvCollapsed ? "none" : "block";
+  if (toggleBtn) toggleBtn.textContent = portAdvCollapsed ? "展開 ▼" : "收合 ▲";
+
+  const pa = computePortfolioAdvisory();
+  if (pa.empty) {
+    if (metaBadge) { metaBadge.className = "badge b-muted"; metaBadge.textContent = "尚無持倉資料"; }
+    if (alertEl) alertEl.innerHTML = "";
+    if (planEl) planEl.innerHTML = "";
+    if (tabsEl) tabsEl.style.display = "none";
+    if (rulesEl) rulesEl.style.display = "none";
+    if (tblWrap) {
+      tblWrap.innerHTML = `<div class="muted" style="font-size:12px;padding:12px;background:#0f1623;border:1px dashed var(--border);border-radius:9px;">💡 請在上方「⭐ 我的自選股」右側點擊 <strong>✏️</strong> 輸入您的買進均價與張數，系統即會自動生成<strong>結構失衡警示、逐檔續抱／減碼／止血建議</strong>與<strong>對應大盤 V21 倉位上限的分階段調倉藍圖</strong>。</div>`;
+    }
+    return;
+  }
+
+  const sm = pa.summary;
+  if (tabsEl) tabsEl.style.display = "flex";
+  if (rulesEl) rulesEl.style.display = "block";
+  if (metaBadge) {
+    metaBadge.className = "badge " + (sm.cutCnt > 0 || sm.isOverCap ? "b-up" : (sm.trimCnt > 0 ? "b-amber" : "b-down"));
+    metaBadge.textContent = `${sm.heldCnt}檔體檢｜止血 ${sm.cutCnt} · 調節 ${sm.trimCnt} · 續抱 ${sm.holdCnt}`;
+  }
+
+  const tAll = document.getElementById("paTabAll");
+  const tCut = document.getElementById("paTabCut");
+  const tTrim = document.getElementById("paTabTrim");
+  const tHold = document.getElementById("paTabHold");
+  if (tAll) tAll.textContent = `📋 全部持股 (${sm.heldCnt})`;
+  if (tCut) tCut.textContent = `🔴 優先止血/汰弱 (${sm.cutCnt})`;
+  if (tTrim) tTrim.textContent = `⚖️ 鎖利/逢彈減碼 (${sm.trimCnt})`;
+  if (tHold) tHold.textContent = `✅ 續抱/觀察 (${sm.holdCnt})`;
+  document.querySelectorAll("#portAdvTabs .fchip").forEach(b => b.classList.toggle("active", b.dataset.pamode === activePortAdvMode));
+
+  if (alertEl) {
+    alertEl.innerHTML = pa.structAlerts.map(al => {
+      const bCls = al.level === "danger" ? "b-up" : (al.level === "warn" ? "b-amber" : "b-down");
+      const rCls = al.level === "danger" ? "danger" : (al.level === "warn" ? "warn" : "ok");
+      return `<div class="ralert-item ${rCls}">
+        <div style="font-weight:800;margin-bottom:2px;"><span class="badge ${bCls}" style="margin-right:5px;">${al.tag}</span>${al.title}</div>
+        <div class="muted" style="font-size:11px;">${al.detail}</div>
+      </div>`;
+    }).join("");
+  }
+
+  if (planEl) {
+    const capNote = sm.capUnderstated
+      ? `持倉大於設定資金(${totalCapitalWan}萬)，以實際持倉估算；可調高操作資金含現金`
+      : `設定操作資金 ${totalCapitalWan} 萬｜大盤建議上限 ${sm.posAdvice}`;
+    planEl.innerHTML = [
+      `<div class="adv-stage-box s0">
+        <div class="muted" style="font-size:10.5px;">📌 目前持倉結構（調整前）</div>
+        <div style="font-size:15px;font-weight:900;margin:2px 0;">市值 ${(sm.totalMktVal/10000).toFixed(1)} 萬 <span class="${chgCls(sm.totalRetPct)}" style="font-size:12px;">(${fmtSigned(sm.totalRetPct,1,"%")})</span></div>
+        <div class="muted" style="font-size:10px;">總損益 <strong class="${chgCls(sm.totalPnl)}">${fmtSigned(sm.totalPnl,0)}元</strong>｜水位 <strong>${sm.exposurePct}%</strong><br>${capNote}</div>
+      </div>`,
+      `<div class="adv-stage-box s1">
+        <div class="cyan" style="font-size:10.5px;font-weight:800;">⚡ 第 1 階段（鎖利＋最深傷口止血）</div>
+        <div style="font-size:15px;font-weight:900;margin:2px 0;">${sm.s1Cash > 0 ? `回收 +${(sm.s1Cash/10000).toFixed(1)} 萬` : "無急迫第1階段減碼"}</div>
+        <div class="muted" style="font-size:10px;">調整後持股降至 <strong>${(sm.remAfterS1/10000).toFixed(1)} 萬 (${sm.pctAfterS1}%)</strong><br>${sm.s1Labels.length ? sm.s1Labels.join("、") : "目前無超重集中或重傷深套標的"}</div>
+      </div>`,
+      `<div class="adv-stage-box s2">
+        <div class="down" style="font-size:10.5px;font-weight:800;">🎯 完成兩階段後（對齊 V21 ${sm.posAdvice}）</div>
+        <div style="font-size:15px;font-weight:900;margin:2px 0;">${sm.totalFreed > 0 ? `總回收 +${(sm.totalFreed/10000).toFixed(1)} 萬` : "✅ 維持核心水位"}</div>
+        <div class="muted" style="font-size:10px;">核心持股 <strong>${(sm.remAfterS2/10000).toFixed(1)} 萬 (${sm.pctAfterS2}%)</strong>｜${sm.pctAfterS2 <= sm.capUpper ? "✅ 已對齊風控上限" : `仍略高於 ${sm.capUpper}%，可續逢彈調降`}<br>${sm.s2Labels.length ? "第2階段：" + sm.s2Labels.join("、") : "剩餘皆為核心／健康部位"}</div>
+      </div>`
+    ].join("");
+  }
+
+  let rows = pa.items;
+  if (activePortAdvMode === "cut") rows = pa.items.filter(x => x.group === "cut");
+  else if (activePortAdvMode === "trim") rows = pa.items.filter(x => x.group === "trim");
+  else if (activePortAdvMode === "hold") rows = pa.items.filter(x => x.group === "hold");
+
+  if (tblWrap) {
+    if (!rows.length) {
+      tblWrap.innerHTML = `<div class="muted" style="padding:14px;text-align:center;font-size:12px;">此分類目前無對應持股。</div>`;
+    } else {
+      tblWrap.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th class="c">優先</th><th class="l">代號名稱</th><th class="c">建議處置</th>
+              <th>報酬 / 損益</th><th>市值(佔比)</th><th>回本需漲</th>
+              <th>具體執行 / 估回現</th><th>關鍵防守點</th><th class="c">V21 / 法人</th>
+              <th class="l">專業診斷與檢核依據（點擊直開60分K）</th>
+            </tr>
+          </thead>
+          <tbody>${rows.map(x => `
+            <tr class="clickable" onclick="openStockChart('${x.s.c}')">
+              <td class="c"><span class="badge ${x.priorityCls}" style="font-size:9.5px;">${x.priorityLabel}</span></td>
+              <td class="l"><strong>${x.s.c}</strong> ${x.s.n}<div class="muted" style="font-size:9.5px;">${x.h.lots}張｜均${fmtNum(x.h.cost)}→現${fmtNum(x.s.p)}</div></td>
+              <td class="c"><span class="badge ${x.actionCls}" style="font-size:10px;">${x.actionLabel}</span></td>
+              <td>${x.slHit ? '🚨' : ''}<strong class="${chgCls(x.retPct)}">${fmtSigned(x.retPct,1,"%")}</strong><div class="${chgCls(x.pnl)}" style="font-size:10px;">${fmtSigned(x.pnl,0)}元</div></td>
+              <td><strong>${(x.mktVal/10000).toFixed(1)}萬</strong><div class="${x.mktWeight >= 28 ? 'up' : 'muted'}" style="font-size:10px;">${x.mktWeight}%${x.lossShare >= 20 ? `｜佔虧${x.lossShare}%` : ""}</div></td>
+              <td class="${x.breakevenPct >= 30 ? 'up' : 'muted'}">${x.breakevenPct > 0 ? `<strong>+${x.breakevenPct}%</strong>` : "—"}</td>
+              <td><strong style="font-size:11px;">${x.actionShort}</strong>${x.freedCash > 0 ? `<div class="cyan" style="font-size:10px;">估回收 ${(x.freedCash/10000).toFixed(1)} 萬</div>` : ""}</td>
+              <td style="font-size:11px;">${x.defensePx}</td>
+              <td class="c"><span class="badge ${scoreTier(x.s.s).cls}" style="font-size:9.5px;">${x.s.s}</span><div class="${chgCls(x.s.il)}" style="font-size:9.5px;">${fmtSigned(x.s.il,0)}張</div></td>
+              <td class="l muted" style="font-size:10.5px;max-width:255px;white-space:normal;">${x.reason}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>`;
+    }
+  }
+
+  if (rulesEl) {
+    rulesEl.innerHTML = `<div style="font-weight:800;font-size:12px;color:#7dd3fc;">🧭 今日盤中與分階段執行紀律</div><ul>${pa.rules.map(r => `<li>${r}</li>`).join("")}</ul>`;
+  }
+}
+
 
 function buildFallbackMarketRegime() {
   const m = appMeta || DEFAULT_META;
@@ -5058,7 +5613,17 @@ function renderDiagCard(s) {
       ${myCost ? (() => {
         const retP = (s.p / myCost - 1) * 100;
         const pnlY = myLots > 0 ? Math.round((s.p - myCost) * myLots * 1000) : null;
-        return `<div style="margin-top:5px;">報酬：<strong class="${chgCls(retP)}">${fmtSigned(retP, 2, "%")}</strong>${pnlY !== null ? ` (<strong class="${chgCls(pnlY)}">${fmtSigned(pnlY,0)}元</strong>)` : ""}｜成本3%停損：<strong class="down">${(myCost * 0.97).toFixed(2)}</strong></div>`;
+        const paNow = computePortfolioAdvisory();
+        const myAdv = (!paNow.empty) ? paNow.items.find(x => x.s.c === s.c) : null;
+        const advHtml = myAdv ? `<div class="kl-hold-adv ${myAdv.group}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;margin-bottom:3px;">
+            <strong>🩺 個人持股處置建議</strong>
+            <span class="badge ${myAdv.actionCls}" style="font-size:9.5px;">${myAdv.actionLabel}</span>
+          </div>
+          <div>執行：<strong>${myAdv.actionShort}</strong>${myAdv.freedCash > 0 ? `（估回現 ${(myAdv.freedCash/10000).toFixed(1)} 萬）` : ""}｜防守：<strong>${myAdv.defensePx}</strong></div>
+          <div class="muted" style="font-size:10px;margin-top:2px;">佔持股市值 ${myAdv.mktWeight}%${myAdv.breakevenPct > 0 ? `｜回本需漲 +${myAdv.breakevenPct}%` : ""}｜${myAdv.reason}</div>
+        </div>` : "";
+        return `<div style="margin-top:5px;">報酬：<strong class="${chgCls(retP)}">${fmtSigned(retP, 2, "%")}</strong>${pnlY !== null ? ` (<strong class="${chgCls(pnlY)}">${fmtSigned(pnlY,0)}元</strong>)` : ""}｜成本3%停損：<strong class="down">${(myCost * 0.97).toFixed(2)}</strong></div>${advHtml}`;
       })() : ''}
     </div>
 
@@ -6033,8 +6598,14 @@ document.getElementById("btnCopySummary").addEventListener("click", () => {
   const t3 = (m.top3 || []).map((t, i) => { const s = stockMap[t.code]; return s ? `${i+1}. ${s.c} ${s.n}｜V21 ${s.s}｜現價 ${s.p}｜停損 ${s.sl}｜法人 ${fmtSigned(s.il,0)}張` : ""; }).join("\n");
   const revTop3 = allStocks.filter(x => x.i !== "ETF").map(x => ({ s: x, rv: evalReversalBuy(x) })).filter(x => x.rv.active).sort((a, b) => (b.rv.lv - a.rv.lv) || (b.rv.sc - a.rv.sc)).slice(0, 3).map((x, i) => `${i+1}. ${x.s.c} ${x.s.n}｜${x.rv.tag}(${x.rv.sc}分)｜買區 ${fmtNum(x.rv.buyLow)}~${fmtNum(x.rv.buyHigh)}｜停損 ${fmtNum(x.rv.stopPx)}`).join("\n");
   const revSection = revTop3 ? `\n🔄 股價反轉買入提醒：\n${revTop3}` : "";
-  const txt = `【台股 V21.9.0 戰情摘要 ${m.taiex.date}】\n加權：${m.taiex.close} (${fmtSigned(m.taiex.chg,2,"%")})｜櫃買：${m.otc.close} (${fmtSigned(m.otc.chg,2,"%")})${k60Line}\n大盤 V21：${m.marketScore}/100 (${scoreTier(m.marketScore).label}｜建議倉位 ${m.positionAdvice})\n${rwLine}\n上市法人：${fmtSigned(m.instiMarket.twseTotal,2)}億 (外資 ${fmtSigned(m.instiMarket.twseForeign,1)}億)\n突破 TOP3：\n${t3}${revSection}`;
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => toast("📋 已複製 V21.9.0 戰情摘要（含轉折三燈號）！")).catch(() => fallbackCopy(txt));
+  let txt = `【台股 V21.9.0 戰情摘要 ${m.taiex.date}】\n加權：${m.taiex.close} (${fmtSigned(m.taiex.chg,2,"%")})｜櫃買：${m.otc.close} (${fmtSigned(m.otc.chg,2,"%")})${k60Line}\n大盤 V21：${m.marketScore}/100 (${scoreTier(m.marketScore).label}｜建議倉位 ${m.positionAdvice})\n${rwLine}\n上市法人：${fmtSigned(m.instiMarket.twseTotal,2)}億 (外資 ${fmtSigned(m.instiMarket.twseForeign,1)}億)\n突破 TOP3：\n${t3}${revSection}`;
+  const paCopy = computePortfolioAdvisory();
+  if (!paCopy.empty) {
+    const psm = paCopy.summary;
+    const pActs = paCopy.items.filter(x => x.stage > 0).slice(0, 4).map(x => `${x.s.c}${x.s.n}(${x.actionLabel}/${x.actionShort})`).join("、");
+    txt += `\n🩺 個人持股體檢(${psm.heldCnt}檔)：市值 ${(psm.totalMktVal/10000).toFixed(1)}萬｜損益 ${fmtSigned(psm.totalPnl,0)}元(${fmtSigned(psm.totalRetPct,1,"%")})｜水位 ${psm.exposurePct}%→調倉後 ${psm.pctAfterS2}%` + (pActs ? `\n重點處置：${pActs}` : "");
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => toast("📋 已複製 V21.9.0 戰情與個人持股體檢摘要！")).catch(() => fallbackCopy(txt));
   else fallbackCopy(txt);
 });
 
@@ -6054,6 +6625,21 @@ document.getElementById("inflowDualTabs").addEventListener("click", e => {
   if (!b || !b.dataset.idmode) return;
   activeInflowDualMode = b.dataset.idmode;
   renderInflowDualAnalysis(computeLiveSectorAnalysis());
+});
+document.getElementById("portAdvTabs").addEventListener("click", e => {
+  const b = e.target.closest(".fchip");
+  if (!b || !b.dataset.pamode) return;
+  activePortAdvMode = b.dataset.pamode;
+  renderPortfolioAdvisory();
+});
+document.getElementById("btnTogglePortAdv").addEventListener("click", () => {
+  portAdvCollapsed = !portAdvCollapsed;
+  renderPortfolioAdvisory();
+});
+document.getElementById("btnCopyPortAdv").addEventListener("click", () => {
+  const txt = buildPortfolioAdvisoryCopyText(computePortfolioAdvisory());
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => toast("✅ 已複製個人持股體檢與操作建議！")).catch(() => fallbackCopy(txt));
+  else fallbackCopy(txt);
 });
 document.getElementById("hotStockTabs").addEventListener("click", e => {
   const b = e.target.closest(".fchip");
