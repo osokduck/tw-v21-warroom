@@ -964,6 +964,52 @@ def try_fast_us_morning_refresh(MACRO, gsum, trade_dt, t0):
     return True
 
 
+def yf_global_quote(sym, dec=2):
+    """精準抓取美股/美債/匯率最新收盤（採用交易所當地 gmtoffset 去重並結合 regularMarketPrice，避免美股收盤後同日重複或 UTC+8 換日誤差）"""
+    qs = urllib.parse.quote(sym, safe="")
+    for h in ("query1.finance.yahoo.com", "query2.finance.yahoo.com"):
+        j = get_json(f"https://{h}/v8/finance/chart/{qs}?range=15d&interval=1d&events=history", 12)
+        if not j:
+            continue
+        try:
+            r0 = (j.get("chart", {}).get("result") or [None])[0]
+            if not r0:
+                continue
+            meta = r0.get("meta") or {}
+            off_sec = meta.get("gmtoffset")
+            tz_ex = timezone(timedelta(seconds=int(off_sec))) if isinstance(off_sec, (int, float)) else timezone(timedelta(hours=-5))
+            ts = r0.get("timestamp") or []
+            cl = ((r0.get("indicators", {}).get("quote") or [{}])[0]).get("close") or []
+            by_dt = {}
+            for i, t in enumerate(ts):
+                c = cl[i] if i < len(cl) else None
+                if c is None or (isinstance(c, float) and math.isnan(c)) or c <= 0:
+                    continue
+                d_str = datetime.fromtimestamp(t, tz_ex).strftime("%Y-%m-%d")
+                by_dt[d_str] = float(c)
+            reg_px = meta.get("regularMarketPrice")
+            reg_t = meta.get("regularMarketTime")
+            latest_dt = max(by_dt.keys()) if by_dt else ""
+            latest_c = by_dt.get(latest_dt, 0.0) if latest_dt else 0.0
+            if reg_px is not None and float(reg_px) > 0:
+                latest_c = float(reg_px)
+                if reg_t:
+                    reg_dt = datetime.fromtimestamp(int(reg_t), tz_ex).strftime("%Y-%m-%d")
+                    if (not latest_dt) or reg_dt >= latest_dt:
+                        latest_dt = reg_dt
+                if latest_dt:
+                    by_dt[latest_dt] = latest_c
+            if not latest_c or latest_c <= 0 or not latest_dt:
+                continue
+            prev_dts = sorted(d for d in by_dt.keys() if d < latest_dt and by_dt[d] > 0)
+            prev_c = by_dt[prev_dts[-1]] if prev_dts else float(meta.get("previousClose") or meta.get("chartPreviousClose") or 0.0)
+            chg = (latest_c - prev_c) / prev_c * 100.0 if prev_c and prev_c > 0 else 0.0
+            return {"dt": latest_dt, "c": round(latest_c, dec), "chg": round(chg, 2)}
+        except Exception:
+            continue
+    return None
+
+
 def yf_ohlcv(sym, rng="2y", iv="1d"):
     qs = urllib.parse.quote(sym, safe="")
     for h in ("query1.finance.yahoo.com", "query2.finance.yahoo.com"):
@@ -3191,12 +3237,24 @@ def main():
     }
     gsum, gfr = {}, {}
     for k, (lb, sym) in idx_meta.items():
-        rw = yf_ohlcv(sym, "3y" if k in ("TAIEX", "OTC") else "3mo", "1d")
-        if len(rw) >= 2:
-            gfr[k] = rw
-            c, p = rw[-1][4], rw[-2][4]
-            chg = (c - p) / p * 100.0 if p > 0 else 0.0
-            gsum[k] = {"lb": lb, "sym": sym, "dt": rw[-1][0][:10], "c": round(c, 3 if k in ("USDTWD", "US10Y") else 2), "chg": round(chg, 2)}
+        dec = 3 if k in ("USDTWD", "US10Y") else 2
+        if k in ("TAIEX", "OTC"):
+            rw = yf_ohlcv(sym, "3y", "1d")
+            if len(rw) >= 2:
+                gfr[k] = rw
+                c, p = rw[-1][4], rw[-2][4]
+                chg = (c - p) / p * 100.0 if p > 0 else 0.0
+                gsum[k] = {"lb": lb, "sym": sym, "dt": rw[-1][0][:10], "c": round(c, dec), "chg": round(chg, 2)}
+        else:
+            gq = yf_global_quote(sym, dec=dec)
+            if gq:
+                gsum[k] = {"lb": lb, "sym": sym, "dt": gq["dt"], "c": gq["c"], "chg": gq["chg"]}
+            else:
+                rw = yf_ohlcv(sym, "1mo", "1d")
+                if len(rw) >= 2:
+                    c, p = rw[-1][4], rw[-2][4]
+                    chg = (c - p) / p * 100.0 if p > 0 else 0.0
+                    gsum[k] = {"lb": lb, "sym": sym, "dt": rw[-1][0][:10], "c": round(c, dec), "chg": round(chg, 2)}
 
     trade_dt = patch_official_indices(gsum, gfr)
     log(f"  📅 官方基準交易日：{trade_dt}")
