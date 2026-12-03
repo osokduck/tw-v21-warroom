@@ -990,9 +990,12 @@ body.home-mode header { background: rgba(7, 10, 16, 0.96); }
     <!-- V21.9.0 Always-Visible US Stock Indices & Global Markets in Overview -->
     <div class="card" id="globalIndicesCard">
       <div class="card-hdr">
-        <div class="card-title">🇺🇸 美股指數、全球經濟與匯率利率 <span class="badge b-muted" id="syncStatusBadge">內建基準資料</span></div>
-        <div class="muted" style="font-size:11px;" id="macroNoteText"></div>
+        <div class="card-title">🇺🇸 美股指數、全球經濟與匯率利率 <span class="badge b-muted" id="globalLiveBadge">基準資料</span> <span class="badge b-muted" id="syncStatusBadge">內建基準資料</span></div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" id="btnRefreshGlobalNow" onclick="fetchLiveGlobalQuotes(true)">⚡ 即時同步美股</button>
+        </div>
       </div>
+      <div class="muted" style="font-size:11px;margin-bottom:8px;" id="macroNoteText"></div>
       <div class="ticker-grid" id="globalGrid"></div>
     </div>
 
@@ -1645,6 +1648,21 @@ let workerUrl = "";
 let lastLiveTick = "";
 let liveQuoteSource = "";
 let dualRadarMode = "bull";
+let lastGlobalLiveTick = "";
+let lastGlobalLiveMs = 0;
+let globalLiveSource = "";
+let isFetchingGlobal = false;
+const GLOBAL_DEF = [
+  { k: "DJI",    name: "道瓊工業",   sym: "^DJI",     dec: 2 },
+  { k: "SP500",  name: "標普500",    sym: "^GSPC",    dec: 2 },
+  { k: "NASDAQ", name: "那斯達克",   sym: "^IXIC",    dec: 2 },
+  { k: "SOX",    name: "費城半導體", sym: "^SOX",     dec: 2 },
+  { k: "NVDA",   name: "輝達 NVDA",  sym: "NVDA",     dec: 2 },
+  { k: "TSM",    name: "台積電 ADR", sym: "TSM",      dec: 2 },
+  { k: "US10Y",  name: "美債10Y",    sym: "^TNX",     dec: 3 },
+  { k: "DXY",    name: "美元指數",   sym: "DX-Y.NYB", dec: 2 },
+  { k: "USDTWD", name: "美元兌台幣", sym: "TWD=X",    dec: 3 }
+];
 
 const REGIME_PRESETS_V217 = {
   DEFENSIVE: {
@@ -2311,6 +2329,13 @@ function switchTab(tab) {
   if (tab === "advisor") { renderPortfolioAdvisory(); }
   if (tab === "watchlist") { renderOverviewWatchlist(); }
   if (tab === "radar") { renderDualRadar(); renderSectorInflowDualSection(); }
+  if (tab === "global") {
+    renderUsImpactCard();
+    if (workerUrl && (!lastGlobalLiveMs || Date.now() - lastGlobalLiveMs > 120000)) fetchLiveGlobalQuotes(false);
+  }
+  if (tab === "market" && workerUrl && (!lastGlobalLiveMs || Date.now() - lastGlobalLiveMs > 180000)) {
+    fetchLiveGlobalQuotes(false);
+  }
   if (tab === "indicators") { renderIndicators(); }
   if (tab === "kline") { renderKlineView(); }
   if (tab === "screener") { renderScreener(); }
@@ -2348,7 +2373,9 @@ function updateLauncherBadges() {
         const sm = pa.summary;
         portStr = `持股 <strong>${(sm.totalMktVal/10000).toFixed(1)}萬</strong> <span class="${chgCls(sm.totalRetPct)}" style="font-weight:800;">${fmtSigned(sm.totalRetPct,1,"%")}</span>`;
       }
-      tMain.innerHTML = `<span>加權 <strong class="${chgCls(txChg)}">${fmtNum(txClose,0)} (${fmtSigned(txChg,2,"%")})</strong></span><span class="muted">｜</span><span>V21 <strong class="cyan">${ms.toFixed(1)} ${tier.label}</strong></span><span class="muted">｜</span><span>${portStr}</span>`;
+      const uaLive = typeof getEffectiveUsAnalysis === "function" ? getEffectiveUsAnalysis() : null;
+      const usMini = uaLive ? `<span class="muted">｜</span><span>美股 <strong class="${chgCls(uaLive.impulsePct)}">${fmtSigned(uaLive.impulsePct,1,"%")}</strong> <span class="muted" style="font-size:10px;">(${(uaLive.usDate||"").slice(5)})</span></span>` : "";
+      tMain.innerHTML = `<span>加權 <strong class="${chgCls(txChg)}">${fmtNum(txClose,0)} (${fmtSigned(txChg,2,"%")})</strong></span>${usMini}<span class="muted">｜</span><span>V21 <strong class="cyan">${ms.toFixed(1)}</strong></span><span class="muted">｜</span><span>${portStr}</span>`;
     }
 
     setLauncherBadge("lb-market", ms.toFixed(0) + "分", ms >= 70 ? "red" : (ms >= 55 ? "amber" : "green"));
@@ -2365,7 +2392,7 @@ function updateLauncherBadges() {
       setLauncherBadge("lb-advisor", "", "");
     }
 
-    const ua = (m && m.usAnalysis && m.usAnalysis.headline) ? m.usAnalysis : (typeof buildFallbackUsAnalysis === "function" ? buildFallbackUsAnalysis() : null);
+    const ua = typeof getEffectiveUsAnalysis === "function" ? getEffectiveUsAnalysis() : ((m && m.usAnalysis) || null);
     if (ua && typeof ua.impulsePct === "number") {
       setLauncherBadge("lb-global", fmtSigned(ua.impulsePct, 1, "%"), ua.impulsePct >= 0 ? "red" : "green");
     }
@@ -2622,7 +2649,7 @@ function getHoldingAssetKind(s) {
 function computePortfolioAdvisory() {
   const m = appMeta || DEFAULT_META;
   const { map: secMap } = getSectorInfoMap();
-  const ua = (m && m.usAnalysis && m.usAnalysis.headline) ? m.usAnalysis : (typeof buildFallbackUsAnalysis === "function" ? buildFallbackUsAnalysis() : null);
+  const ua = typeof getEffectiveUsAnalysis === "function" ? getEffectiveUsAnalysis() : ((m && m.usAnalysis) || null);
   const usImp = ua ? Number(ua.impulsePct || 0) : 0;
   const soxChg = ua ? Number(ua.soxChg || 0) : 0;
   const mktScore = Number(m.marketScore || 50);
@@ -3160,46 +3187,82 @@ function buildFallbackMarketRegime() {
   };
 }
 
+function getLatestUsDateFromGlobal(globalList) {
+  const keys = new Set(["SOX", "TSM", "NVDA", "NASDAQ", "SP500", "DJI"]);
+  const dts = (globalList || []).filter(g => keys.has(g.k) && g.dt).map(g => String(g.dt).slice(0, 10)).sort();
+  return dts.length ? dts[dts.length - 1] : "";
+}
+
 function buildFallbackUsAnalysis() {
   const gMap = {};
   (appMeta.global || []).forEach(g => { gMap[g.k] = g; });
   const getChg = k => (gMap[k] && typeof gMap[k].chg === "number") ? gMap[k].chg : 0;
   const getVal = k => (gMap[k] && typeof gMap[k].val === "number") ? gMap[k].val : 0;
-  const tsm = getChg("TSM"), sox = getChg("SOX"), nvda = getChg("NVDA"), ixic = getChg("NASDAQ");
+  const tsm = getChg("TSM"), sox = getChg("SOX"), nvda = getChg("NVDA"), ixic = getChg("NASDAQ"), spx = getChg("SP500"), dji = getChg("DJI");
   const impulse = +(tsm * 0.35 + sox * 0.30 + nvda * 0.20 + ixic * 0.15).toFixed(2);
-  const usDate = (gMap["SOX"] && gMap["SOX"].dt) || (gMap["NVDA"] && gMap["NVDA"].dt) || (appMeta.taiex && appMeta.taiex.date) || "";
+  const usDate = getLatestUsDateFromGlobal(appMeta.global) || (appMeta.taiex && appMeta.taiex.date) || "";
   const u10 = getVal("US10Y") || 4.5, twd = getVal("USDTWD") || 32.0;
+  const isLive = (appMeta.global || []).some(g => g._live);
   let tone = "NEUTRAL", toneLabel = "⚖️ 美股震盪中性・回歸台股內資", scoreDelta = 0, alertLevel = "ok",
       estOpenNote = "美股漲跌互見、外部干擾中性，台股預計回歸自身均線支撐與內資族群輪動。",
       actionNote = "依台股 60分K 三刀流與 3% 停損紀律操作。";
   if (impulse >= 2.0) { tone = "STRONG_BULL"; toneLabel = "🚀 美股科技強攻・有利台股開高"; scoreDelta = 0.8; alertLevel = "ok"; estOpenNote = "美股半導體與 AI 權值大漲，開盤具跳空反彈動能，觀察 09:30 後是否守穩均價。"; actionNote = "開盤勿追市價，待回測日均價不破再依位階倉位上限承接。"; }
-  else if (impulse >= 0.7) { tone = "MILD_BULL"; toneLabel = "📈 美股偏多收紅・有助短線止穩"; scoreDelta = 0.4; alertLevel = "ok"; estOpenNote = "美股科技股溫和收紅，有助緩和電子權值賣壓。"; actionNote = "觀察強勢雙流股與抗跌主流，嚴守總倉位上限。"; }
+  else if (impulse >= 0.7) { tone = "MILD_BULL"; toneLabel = "📈 美股偏多收紅・有助短線止穩"; scoreDelta = 0.4; alertLevel = "ok"; estOpenNote = "美股科技股溫和收紅，有助緩和電子權值賣壓，盤中觀察半導體與中小型股續航力。"; actionNote = "觀察強勢雙流股與抗跌主流，嚴守總倉位上限。"; }
   else if (impulse <= -2.0) { tone = "STRONG_BEAR"; toneLabel = "🚨 美股半導體重挫・嚴防開盤跳空殺盤"; scoreDelta = -0.8; alertLevel = "danger"; estOpenNote = "費半與台積電 ADR 重挫，台股開盤面臨跳空下殺高壓。"; actionNote = "嚴禁早盤抄底接刀，保留高比例現金並嚴格執行停損。"; }
   else if (impulse <= -0.7) { tone = "MILD_BEAR"; toneLabel = "⚠️ 美股科技偏弱・留意開盤壓回"; scoreDelta = -0.4; alertLevel = "warn"; estOpenNote = "費半／ADR 收黑，電子權值開盤易承壓震盪。"; actionNote = "開盤前 30 分鐘以觀望防禦為主，檢視持股 60分K 20MA 支撐。"; }
+  const semiDiv = +(sox - spx).toFixed(2);
+  let extra = "";
+  if (semiDiv >= 2.5) extra = ` 費半大幅領先標普 ${fmtSigned(semiDiv, 2, "%")}（資金明確回流晶片股）。`;
+  else if (semiDiv <= -2.5) extra = ` 費半明顯落後標普 ${fmtSigned(semiDiv, 2, "%")}（半導體遭針對性提款）。`;
+  if (u10 >= 4.9) extra += ` 美債10Y 殖利率處於 ${fmtNum(u10, 2)}% 高檔，留意高本益比科技股震盪。`;
   return {
-    usDate, sessionLabel: appMeta.sessionLabel || "☀️ 美股晨間開盤前預判",
+    usDate,
+    sessionLabel: isLive ? `🟢 即時連動 ${lastGlobalLiveTick || ""}`.trim() : (appMeta.sessionLabel || "☀️ 美股晨間開盤前預判"),
     impulsePct: impulse, tone, toneLabel, scoreDelta, alertLevel,
-    soxChg: sox, tsmChg: tsm, nvdaChg: nvda, nasdaqChg: ixic, us10y: u10, usdtwd: twd,
-    estOpenNote, actionNote,
+    soxChg: sox, tsmChg: tsm, nvdaChg: nvda, nasdaqChg: ixic, spxChg: spx, djiChg: dji, us10y: u10, usdtwd: twd,
+    estOpenNote: estOpenNote + extra, actionNote,
+    detail: `費半 ${fmtSigned(sox, 2, "%")}｜台積電ADR ${fmtSigned(tsm, 2, "%")}｜輝達 ${fmtSigned(nvda, 2, "%")}｜那指 ${fmtSigned(ixic, 2, "%")}｜標普 ${fmtSigned(spx, 2, "%")}｜美債10Y ${fmtNum(u10, 3)}%`,
+    syncedLive: isLive,
     headline: `${toneLabel}（傳導脈衝 ${fmtSigned(impulse, 2, "%")}｜費半 ${fmtSigned(sox, 2, "%")}／TSM ${fmtSigned(tsm, 2, "%")}／NVDA ${fmtSigned(nvda, 2, "%")}）`
   };
+}
+
+function getEffectiveUsAnalysis() {
+  const gDt = getLatestUsDateFromGlobal(appMeta.global);
+  const hasLiveG = (appMeta.global || []).some(g => g._live);
+  const existing = (appMeta && appMeta.usAnalysis && appMeta.usAnalysis.headline) ? appMeta.usAnalysis : null;
+  if (hasLiveG || !existing || (gDt && existing.usDate && gDt > existing.usDate)) {
+    return buildFallbackUsAnalysis();
+  }
+  return existing;
 }
 
 function renderUsImpactCard() {
   const card = document.getElementById("usImpactCard");
   if (!card) return;
-  const ua = (appMeta && appMeta.usAnalysis && appMeta.usAnalysis.headline) ? appMeta.usAnalysis : buildFallbackUsAnalysis();
+  const ua = getEffectiveUsAnalysis();
   if (!ua) { card.style.display = "none"; return; }
   const cardTone = ua.alertLevel === "danger" ? "bear" : (ua.alertLevel === "warn" ? "warn" : (ua.impulsePct >= 0.7 ? "bull" : ""));
   const badgeCls = ua.alertLevel === "danger" ? "b-up" : (ua.alertLevel === "warn" ? "b-amber" : "b-down");
+  const gBadge = document.getElementById("globalLiveBadge");
+  if (gBadge) {
+    if (ua.syncedLive || lastGlobalLiveTick) {
+      gBadge.innerHTML = `<span class="live-dot"></span>美股即時 ${ua.usDate || ""} (${lastGlobalLiveTick || "已同步"})`;
+      gBadge.className = "badge b-down";
+    } else {
+      gBadge.textContent = `美股基準 ${ua.usDate || "—"}`;
+      gBadge.className = "badge b-amber";
+    }
+  }
   card.style.display = "block";
   card.className = "card us-card " + cardTone;
   card.innerHTML = `
     <div class="card-hdr" style="margin-bottom:6px;">
-      <div class="card-title">🇺🇸→🇹🇼 美股最新收盤連動分析 <span class="badge b-cyan">${ua.sessionLabel || "06:00 晨間同步"}</span></div>
+      <div class="card-title">🇺🇸→🇹🇼 美股最新收盤連動分析 <span class="badge ${ua.syncedLive ? "b-down" : "b-cyan"}">${ua.sessionLabel || "06:20 晨間同步"}</span></div>
       <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
         <span class="badge ${badgeCls}">傳導脈衝 ${fmtSigned(ua.impulsePct, 2, "%")}</span>
         <span class="muted" style="font-size:10.5px;">美股基準 ${ua.usDate || "—"}｜指標04 ${fmtSigned(ua.scoreDelta || 0, 1, "分")}</span>
+        <button class="btn btn-sm" onclick="fetchLiveGlobalQuotes(true)" style="border-color:rgba(56,189,248,.6);color:#7dd3fc;">🔄 抓最新美股</button>
       </div>
     </div>
     <div style="font-size:12.5px;font-weight:800;margin-bottom:5px;">${ua.toneLabel || ua.headline}</div>
@@ -4879,10 +4942,10 @@ function renderOverview() {
   `).join("");
 
   document.getElementById("globalGrid").innerHTML = (m.global || []).map(g => `
-    <div class="tk-item">
-      <div class="tk-name"><span>${g.name}</span><span>${g.sym}</span></div>
+    <div class="tk-item" style="${g._live ? "border-color:rgba(34,197,94,.42);" : ""}">
+      <div class="tk-name"><span>${g._live ? '<span class="live-dot"></span>' : ""}${g.name}</span><span>${g.sym}</span></div>
       <div class="tk-val">${g.val >= 1000 ? fmtNum(g.val,2) : fmtNum(g.val, (g.k==="US10Y"||g.k==="USDTWD") ? 3 : 2)}</div>
-      <div class="tk-chg ${chgCls(g.chg)}">${fmtSigned(g.chg,2,"%")} <span class="muted" style="font-weight:400;font-size:10px;">${(g.dt||"").slice(5)}</span></div>
+      <div class="tk-chg ${chgCls(g.chg)}">${fmtSigned(g.chg,2,"%")} <span class="muted" style="font-weight:400;font-size:10px;">${g.dt || ""}</span></div>
     </div>
   `).join("");
 
@@ -6765,6 +6828,143 @@ async function fetchLiveQuotes(manual = false) {
   }
 }
 
+
+// ==================== V21.9.6 LIVE US / GLOBAL MARKET LINKAGE ENGINE ====================
+function applyLiveGlobalQuotes(rows, srcLabel) {
+  if (!Array.isArray(rows) || !rows.length) return false;
+  const byK = {};
+  (appMeta.global || []).forEach(g => { byK[g.k] = Object.assign({}, g); });
+  rows.forEach(r => {
+    if (!r || !r.k || !Number.isFinite(Number(r.val)) || Number(r.val) <= 0) return;
+    byK[r.k] = Object.assign({}, byK[r.k] || {}, {
+      k: r.k,
+      name: r.name || (byK[r.k] && byK[r.k].name) || r.k,
+      sym: r.sym || (byK[r.k] && byK[r.k].sym) || r.k,
+      val: Number(r.val),
+      chg: Number.isFinite(Number(r.chg)) ? Number(r.chg) : 0,
+      dt: r.dt || (byK[r.k] && byK[r.k].dt) || "",
+      _live: true
+    });
+  });
+
+  appMeta.global = GLOBAL_DEF.map(d => byK[d.k]).filter(Boolean);
+  lastGlobalLiveTick = new Date().toTimeString().slice(0, 8);
+  lastGlobalLiveMs = Date.now();
+  globalLiveSource = srcLabel || "Worker即時美股";
+
+  // 立即重算美股連動分析、指標 03/04、大盤 V21 總分與首頁風險警示
+  const ua = buildFallbackUsAnalysis();
+  appMeta.usAnalysis = ua;
+
+  if (Array.isArray(appMeta.indicators) && appMeta.indicators.length) {
+    const u10 = ua.us10y || 4.5;
+    const twd = ua.usdtwd || 32.0;
+    const dxy = (byK.DXY && byK.DXY.val) ? byK.DXY.val : 103.5;
+    const newS03 = u10 < 3.8 ? 3.5 : (u10 < 4.5 ? 2.5 : 1.5);
+    const s04Base = twd < 31.2 ? 3.5 : (twd < 32.5 ? 2.5 : 1.5);
+    const newS04 = +(Math.max(0.5, Math.min(4.0, s04Base + (ua.scoreDelta || 0)))).toFixed(1);
+    appMeta.indicators.forEach(it => {
+      if (it.id === "03") {
+        it.sc = newS03;
+        it.note = `美債10Y ${fmtNum(u10, 3)}%（即時連動 ${ua.usDate || ""}）`;
+      } else if (it.id === "04") {
+        it.sc = newS04;
+        it.note = `DXY ${fmtNum(dxy, 2)},台幣 ${fmtNum(twd, 3)},美股連動${fmtSigned(ua.impulsePct, 2, "%")}(費半${fmtSigned(ua.soxChg, 2, "%")}/TSM${fmtSigned(ua.tsmChg, 2, "%")})`;
+      }
+    });
+    const newTot = +(appMeta.indicators.reduce((a, b) => a + Number(b.sc || 0), 0)).toFixed(1);
+    if (newTot > 0 && newTot <= 100) {
+      appMeta.marketScore = newTot;
+      const tier = scoreTier(newTot);
+      appMeta.marketState = tier.label;
+      appMeta.marketAction = tier.act;
+      appMeta.positionAdvice = tier.pos;
+    }
+  }
+
+  // 同步更新大盤位階卡中的「美股連動」警示條
+  if (appMeta.marketRegime && Array.isArray(appMeta.marketRegime.riskAlerts)) {
+    const kept = appMeta.marketRegime.riskAlerts.filter(a => !String(a.tag || "").includes("美股"));
+    kept.push({
+      level: ua.alertLevel || "ok",
+      tag: "美股即時連動",
+      title: ua.headline,
+      detail: `${ua.detail} 應對策略：${ua.actionNote}`
+    });
+    appMeta.marketRegime.riskAlerts = kept;
+  }
+
+  idbSet("meta", appMeta).catch(() => {});
+  renderOverview();
+  if (activeTab === "indicators") renderIndicators();
+  if (activeTab === "advisor") renderPortfolioAdvisory();
+  updateLauncherBadges();
+  return true;
+}
+
+async function fetchLiveGlobalQuotes(manual = false) {
+  if (isFetchingGlobal) return false;
+  if (!workerUrl) {
+    if (manual) {
+      toast("⚠️ 尚未設定 Cloudflare Worker 代理，改嘗試同步雲端盤後資料...");
+      await syncFromGitHubPages(true);
+    }
+    return false;
+  }
+  isFetchingGlobal = true;
+  const gBadge = document.getElementById("globalLiveBadge");
+  if (gBadge) { gBadge.textContent = "🔄 同步最新美股..."; gBadge.className = "badge b-cyan"; }
+  try {
+    // 路徑 1：優先呼叫 V21.9.6 Worker /global 單次高速批次端點
+    let rows = null;
+    let srcLabel = "Worker /global";
+    try {
+      const res = await fetchWithTimeout(`${workerUrl}/global?t=${Date.now()}`, 9000);
+      if (res && res.ok && Array.isArray(res.global) && res.global.length >= 4) {
+        rows = res.global;
+      }
+    } catch (e) {}
+
+    // 路徑 2：向下相容舊版 Worker（免更新 worker.js 也能透過現有 /kline 平行抓取 9 大美股/匯率！）
+    if (!rows) {
+      srcLabel = "Worker /kline相容";
+      const settled = await Promise.allSettled(GLOBAL_DEF.map(async d => {
+        const res = await fetchWithTimeout(`${workerUrl}/kline?sym=${encodeURIComponent(d.sym)}&tf=1d&t=${Date.now()}`, 9000);
+        if (!res || !res.ok || !Array.isArray(res.bars) || res.bars.length < 2) return null;
+        const byDt = new Map();
+        res.bars.forEach(b => {
+          const dt = String(b.t || "").slice(0, 10);
+          if (dt && Number(b.c) > 0) byDt.set(dt, Number(b.c));
+        });
+        const arr = Array.from(byDt.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+        if (arr.length < 2) return null;
+        // 偵測舊版 Worker UTC+8 換日重複收盤 bar（連續兩日收盤價完全相同時去重）
+        if (arr.length >= 3 && Math.abs(arr[arr.length - 1][1] - arr[arr.length - 2][1]) < 1e-6) {
+          arr.pop();
+        }
+        const [dt, c] = arr[arr.length - 1];
+        const prev = arr[arr.length - 2][1];
+        const chg = prev > 0 ? +(((c - prev) / prev) * 100).toFixed(2) : 0;
+        return { k: d.k, name: d.name, sym: d.sym, val: +c.toFixed(d.dec), chg, dt };
+      }));
+      rows = settled.filter(x => x.status === "fulfilled" && x.value).map(x => x.value);
+    }
+
+    if (rows && rows.length >= 3) {
+      applyLiveGlobalQuotes(rows, srcLabel);
+      const usDt = getLatestUsDateFromGlobal(appMeta.global);
+      if (manual) toast(`✅ 已即時連動最新美股（基準 ${usDt || "最新"}｜${rows.length} 項指標）`);
+      return true;
+    }
+    if (manual) toast("⚠️ 美股報價暫時無法取得，請確認 Worker 連線狀態");
+  } catch (e) {
+    if (manual) toast("⚠️ 美股即時同步逾時，請稍後再試");
+  } finally {
+    isFetchingGlobal = false;
+  }
+  return false;
+}
+
 async function syncFromGitHubPages(manual = false) {
   const badge = document.getElementById("syncStatusBadge");
   if (badge) { badge.textContent = "🔄 雲端同步中..."; badge.className = "badge b-cyan"; }
@@ -6773,7 +6973,15 @@ async function syncFromGitHubPages(manual = false) {
     if (res && Array.isArray(res.stocks) && res.stocks.length > 0) {
       allStocks = res.stocks;
       if (res.meta) {
+        const prevGlobal = appMeta.global;
+        const prevUs = appMeta.usAnalysis;
+        const prevLiveUsDt = (prevGlobal || []).some(g => g._live) ? getLatestUsDateFromGlobal(prevGlobal) : "";
+        const cloudUsDt = getLatestUsDateFromGlobal(res.meta.global);
         appMeta = Object.assign({}, appMeta, res.meta);
+        if (prevLiveUsDt && (!cloudUsDt || prevLiveUsDt >= cloudUsDt)) {
+          appMeta.global = prevGlobal;
+          if (prevUs) appMeta.usAnalysis = prevUs;
+        }
         appMeta._eodBreadthLocked = false;
         liveBreadthScan = null;
       }
@@ -6963,13 +7171,18 @@ function startAutoRefresh(sec, silent = false) {
   if (!silent) toast(sec < 60 ? `⚡ 已開啟每 ${sec} 秒盤中即時跳動` : `⏱ 已開啟每 ${sec / 60} 分鐘自動同步`);
 }
 
-document.getElementById("btnRefreshNow").addEventListener("click", () => {
-  if (workerUrl) fetchLiveQuotes(true); else syncFromGitHubPages(true);
+document.getElementById("btnRefreshNow").addEventListener("click", async () => {
+  if (workerUrl) {
+    if (IS_HTTP_SITE) syncFromGitHubPages(false);
+    await Promise.all([fetchLiveQuotes(true), fetchLiveGlobalQuotes(true)]);
+  } else {
+    await syncFromGitHubPages(true);
+  }
 });
 document.getElementById("autoRefreshSel").addEventListener("change", e => startAutoRefresh(Number(e.target.value), false));
 document.getElementById("btnForceEodSync").addEventListener("click", async () => {
   await syncFromGitHubPages(true);
-  if (workerUrl) await fetchLiveQuotes(false);
+  if (workerUrl) await Promise.all([fetchLiveQuotes(false), fetchLiveGlobalQuotes(true)]);
 });
 
 document.getElementById("btnSaveWorker").addEventListener("click", async () => {
@@ -6985,7 +7198,7 @@ document.getElementById("btnSaveWorker").addEventListener("click", async () => {
     await idbSet("workerUrl", workerUrl);
     refreshWorkerUi();
     toast("✅ 即時報價代理連線成功！開始同步盤中報價...");
-    await fetchLiveQuotes(true);
+    await Promise.all([fetchLiveQuotes(true), fetchLiveGlobalQuotes(true)]);
     if (Number(document.getElementById("autoRefreshSel").value) === 0) startAutoRefresh(15 > 0 ? 10 : 10, true);
   } catch (e) {
     toast("❌ 無法連線至該網址，請確認 Worker 已按 Deploy 並複製正確網址");
@@ -7348,6 +7561,7 @@ if ("serviceWorker" in navigator && IS_HTTP_SITE) {
   }
   if (workerUrl) {
     fetchLiveQuotes(false);
+    fetchLiveGlobalQuotes(false);
     const savedSec = Number((function() { try { return localStorage.getItem(LS_REFRESH_SEC) || "10"; } catch(e) { return "10"; } })());
     if (savedSec > 0) startAutoRefresh(savedSec, true);
   }
