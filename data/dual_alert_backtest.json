@@ -23,7 +23,7 @@
   "holdDays": 10,
   "holdDaysBear": 5,
   "costPct": 0.4425,
-  "bullTotalSignals": 6256,
+  "bullTotalSignals": 6255,
   "bearTotalSignals": 25316,
   "bullStatus": "CAUTION",
   "recommendedRegime": "DEFENSIVE",
