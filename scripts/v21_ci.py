@@ -3186,7 +3186,7 @@ def build_blade240_breakout_analysis(stocks, trade_dt, ts_now):
     }
 
 
-# ==================== V21.9.10 MOCHA DAY-TRADING 45-STOCK POOL AUTO-SCREENING -> TOP 20 & OPEN-5M ====================
+# ==================== V21.9.11 MOCHA SPOT-FIRST DAY-TRADING 45-STOCK POOL AUTO-SCREENING -> TOP 20 & OPEN-5M ====================
 MOCHA_POOL_45 = [
     {"c": "2330", "n": "台積電",     "tk": "2330.TW",  "fc": "QFF", "ft": "小型", "grp": "半導體IP",     "mini20": True},
     {"c": "2454", "n": "聯發科",     "tk": "2454.TW",  "fc": "PUF", "ft": "小型", "grp": "半導體IP",     "mini20": True},
@@ -4181,16 +4181,392 @@ def main():
     log("⚡ 執行摩卡當沖精華 × 期交所 Mini100 精選 20 檔真實 5 分 K 回測...")
     mocha_bt = run_mocha_daytrade_backtest(stocks, daily_cache_mem, trade_dt, ts_now)
     if mocha_bt.get("calibrated"):
+        _mf = mocha_bt["overallFiltered"]
+        _mt20 = mocha_bt.get("overallTop20") or _mf
+        log(f"  ⚡ 摩卡 V21.9.11 純現股海選完成（{mocha_bt['windowStart']}～{mocha_bt['windowEnd']}，海選 {mocha_bt.get('poolSize', 45)} 檔 → TOP {mocha_bt['sampleSize']} 檔）｜TOP20 現股淨勝率 {_mt20['spotWinRate']}% (實贏 {_mt20.get('realWinRate',0)}%)｜現股 PF {_mt20['spotPF']}｜全池現股勝率 {_mf['spotWinRate']}%")
+    log(f"  💸 個股資金流入分析完成：雙金流入 {stock_inflow_analysis['summary']['dualInflowCnt']} 檔｜連日流入 {stock_inflow_analysis['summary']['consecInflowCnt']} 檔（Top20法人 {stock_inflow_analysis['summary']['top20InstiYi']:+.1f}億）")
+    log(f"  ⚔️ 三刀流剛突破240MA分析完成：共 {blade240_analysis['summary']['total']} 檔（三刀多頭初成 {blade240_analysis['summary']['trioFreshCnt']}｜剛破240MA {blade240_analysis['summary']['justCrossCnt']}｜吸金×剛破240MA {blade240_analysis['summary']['inflowDual240Cnt']} 檔）")
+    log(f"  🧭 大盤趨勢反轉提醒：{mkt_trend_rev['label']}（空翻多 {mkt_trend_rev['bullTurnScore']}分 / 多翻空 {mkt_trend_rev['bearTurnScore']}分）")
+    log(f"  🔥 熱門股分析完成：Top20 佔大盤成交 {hot_stocks_analysis['summary']['top20SharePct']}%（真主流 {hot_stocks_analysis['summary']['bullMainCnt']} 檔 / 警戒背離 {hot_stocks_analysis['summary']['trapCnt']} 檔）")
+    if sector_analysis.get("inflowSectors") and sector_analysis.get("outflowSectors"):
+        _in0 = sector_analysis["inflowSectors"][0]
+        _out0 = sector_analysis["outflowSectors"][0]
+        log(f"  ✅ 版塊流向完成（總成交 {sector_analysis['totalTurnoverYi']} 億）｜最大流入：{_in0['ind']}（淨流 {_in0['pvYi']:+.1f}億/法人 {_in0['iYi']:+.1f}億/連{_in0['priceStreak']:+d}日）｜最大流出：{_out0['ind']}（淨流 {_out0['pvYi']:+.1f}億/法人 {_out0['iYi']:+.1f}億/連{_out0['priceStreak']:+d}日）｜提醒 {len(sector_analysis['streakAlerts'])} 則")
+
+    ph[trade_dt] = {
+        "ms": mkt_tot, "taiex": txc, "above20ma": p20,
+        "top3": [{"code": r["code"], "name": r["name"], "price": r["price"], "sl": r["sl"], "v21": r["v21"]} for r in top3]
+    }
+    with open(hf, "w", encoding="utf-8") as f:
+        json.dump(ph, f, ensure_ascii=False, indent=2)
+
+    hist_dates = sorted([d for d in ph if re.match(r"^\d{4}-\d{2}-\d{2}$", d)])[-60:]
+    history_series = [{"dt": d, "ms": ph[d].get("ms", 50.0), "taiex": ph[d].get("taiex", 0.0), "above20ma": ph[d].get("above20ma", 0.0)} for d in hist_dates]
+
+    log("📝 [6/6] 正在輸出 V21.9.0 JSON、大盤+個股真實 K 線包與 17 節戰情報告...")
+    st_m, act_m = lbl(mkt_tot)
+    ts_now = NOW_TW.strftime("%Y-%m-%d %H:%M")
+    pos_v21 = "70%～85%" if mkt_tot >= 80 else ("50%～65%" if mkt_tot >= 65 else "30%～45%")
+    pos_rg = taiex_bt.get("current", {}).get("posCap") if taiex_bt.get("calibrated") else None
+    pos, pos_tightened = pick_conservative_pos(pos_v21, pos_rg)
+    pos_note = f"{pos}（依 {taiex_bt['current']['regimeName']} 風控上限覆核）" if pos_tightened else pos
+
+    ind_grps = {
+        "01": ("宏觀經濟", "景氣循環"), "02": ("宏觀經濟", "PMI"), "03": ("宏觀經濟", "Fed利率"), "04": ("宏觀經濟", "匯率與美股連動"),
+        "05": ("市場籌碼", "大盤與櫃買"), "06": ("市場籌碼", "三大法人"), "07": ("市場籌碼", "台指期外資"),
+        "08": ("市場籌碼", "融資融券"), "09": ("市場籌碼", "主力分點(集中度)"), "10": ("市場籌碼", "產業資金流"),
+        "11": ("個股技術", "RS相對強弱"), "12": ("個股技術", "均線排列"), "13": ("個股技術", "MACD"),
+        "14": ("個股技術", "KD與RSI"), "15": ("個股技術", "布林與波動"), "16": ("主升基本", "成交量價"),
+        "17": ("主升基本", "跳空缺口"), "18": ("主升基本", "技術型態三刀流"), "19": ("主升基本", "基本面估值"),
+        "20": ("風險管理", "風險控制")
+    }
+    prev_ind_map = {}
+    prev_latest_path = os.path.join(DATA_DIR, "v21_latest.json")
+    if os.path.exists(prev_latest_path):
+        try:
+            old_j = json.load(open(prev_latest_path, "r", encoding="utf-8"))
+            if old_j.get("meta", {}).get("taiex", {}).get("date") != trade_dt:
+                for it in old_j.get("meta", {}).get("indicators", []):
+                    prev_ind_map[it["id"]] = it["sc"]
+        except Exception:
+            pass
+
+    indicators_list = []
+    for k in sorted(ind_grps):
+        grp, nm = ind_grps[k]
+        w, sc = ms[k]
+        indicators_list.append({"id": k, "grp": grp, "name": nm, "w": w, "sc": sc, "prev": prev_ind_map.get(k, sc), "note": mn[k]})
+
+    global_list = []
+    for k in ("DJI", "SP500", "NASDAQ", "SOX", "NVDA", "TSM", "US10Y", "DXY", "USDTWD"):
+        if k in gsum:
+            g = gsum[k]
+            global_list.append({"k": k, "name": g["lb"], "sym": g["sym"], "val": g["c"], "chg": g["chg"], "dt": g["dt"]})
+
+    ra = []
+    if us_impact["tone"] in ("STRONG_BEAR", "MILD_BEAR"):
+        ra.append(f"美股最新收盤（{us_impact['usDate']}）偏空：{us_impact['headline']}；{us_impact['estOpenNote']}")
+    elif us_impact["tone"] == "STRONG_BULL":
+        ra.append(f"美股最新收盤（{us_impact['usDate']}）強彈：{us_impact['headline']}；留意開高短線獲利賣壓不盲追。")
+    if u10 >= 4.5: ra.append(f"美債10Y殖利率 {u10}% 偏高，壓抑高估值 AI 科技股。")
+    if (noi or 0) <= -40000: ra.append(f"外資台指期淨空單 {noi:,} 口，留意劇烈震盪。")
+    if (twi.get("tot") or 0) <= -300: ra.append(f"上市三大法人單日賣超 {twi.get('tot')} 億（外資 {fyi} 億），留意籌碼調節。")
+    if pos_tightened:
+        ra.append(f"大盤處於 {taiex_bt['current']['regimeName']}（風險 {taiex_bt['current']['riskLevel']}/5），總倉位上限強制收緊至 {pos}。")
+    elif mkt_tot < 60:
+        ra.append(f"大盤 V21 僅 {mkt_tot} 分（{st_m}），嚴控總倉位 {pos} 不追高。")
+    if not ra: ra.append("系統風險可控，嚴守單筆 3% 停損紀律。")
+
+    twse_tot = twi.get("tot", 0.0)
+    twse_dealer_est = round(twse_tot - fyi - tryi, 2) if isinstance(twse_tot, (int, float)) else 0.0
+
+    meta_out = {
+        "version": "V21.9.0",
+        "sessionLabel": us_impact["sessionLabel"],
+        "usAnalysis": us_impact,
+        "dualAlert": dual_bt,
+        "marketRegime": taiex_bt,
+        "sectorAnalysis": sector_analysis,
+        "marketTrendReversal": mkt_trend_rev,
+        "hotStocks": hot_stocks_analysis,
+        "stockInflow": stock_inflow_analysis,
+        "blade240Breakout": blade240_analysis,
+        "mochaDaytrade": mocha_bt,
+        "date": trade_dt,
+        "generatedAt": f"{ts_now} ({us_impact['sessionLabel']})",
+        "sampleCount": len(stocks),
+        "marketScore": mkt_tot,
+        "prevScore": prev_mkt_score,
+        "marketState": st_m,
+        "marketAction": act_m,
+        "positionAdvice": pos,
+        "taiex": {
+            "close": txc, "chg": txch, "date": trade_dt, "ma240": tx_ma240,
+            "k60m": ({k: v for k, v in tx_60m.items() if k != "bars"} if tx_60m else None),
+        },
+        "otc": {
+            "close": otc_c or 0.0, "chg": otch, "date": gsum.get("OTC", {}).get("dt", trade_dt),
+            "k60m": ({k: v for k, v in otc_60m.items() if k != "bars"} if otc_60m else None),
+        },
+        "breadth": {
+            "up": up_all, "down": down_all, "flat": flat_all,
+            "limitUp": lu_all, "limitDown": ld_all,
+            "above20ma": p20, "above20Count": abv20_all_cnt,
+            "above20Eq": p20_eq, "above20EqCount": abv20_eq_cnt,
+            "above60ma": p60, "totalStocks": total_all, "totalAll": total_all,
+            "fullMarketScan": True,
+            "zhuCount": zcnt, "zhuBearCount": zbear_cnt, "syncedAt": ts_now,
+        },
+        "instiMarket": {"twseTotal": twse_tot, "twseForeign": fyi, "twseTrust": tryi, "twseDealerEst": twse_dealer_est, "tpexTotal": oti.get("tot"), "marginDelta": round(tmc)},
+        "global": global_list,
+        "macroStaleWarning": check_macro_stale(MACRO),
+        "macroNote": f"{MACRO['note']}｜景氣 {MACRO['ndc_score']} 分（{MACRO['ndc_signal']}）｜PMI {MACRO['pmi']}%｜Fed {MACRO['fed_rate']}%" + (f"｜{check_macro_stale(MACRO)}" if check_macro_stale(MACRO) else ""),
+        "indicators": indicators_list,
+        "history": history_series,
+        "top3": [{"code": r["code"], "name": r["name"], "vr": r["vr"], "margin": round(r["mc"])} for r in top3],
+        "top10Codes": [r["code"] for r in top10],
+        "top10Margin": {r["code"]: round(r["mc"]) for r in top10},
+        "gaps": [{"code": r["code"], "name": r["name"], "vr": r["vr"]} for r in gaps],
+        "backtest": {
+            "refDate": ref_dt, "prevScore": prev_mkt_score,
+            "note": f"GitHub Actions 每日盤後自動對照 {ref_dt} → {trade_dt} 實績（大盤與個股同步率 {sync_rate}%）。",
+            "rows": bt_rows
+        },
+        "warnings": ra,
+        "strategy": [
+            f"【統一風控總倉位】建議持股上限嚴守 {pos_note}；開盤前 30 分鐘不市價追高。",
+            f"【美股最新連動（{us_impact['usDate']}）】{us_impact['headline']} → {us_impact['actionNote']}",
+            f"大盤年線 240MA 參考位階約 {tx_ma240:,} 點，站上月線比例 {p20}%。",
+            "所有部位嚴守朱家泓 3% 停損與 60分K 20MA（小藍短刀）防守紀律，破線立即減碼退場。"
+        ]
+    }
+
+    sorted_stocks = sorted(stocks, key=lambda x: x["v21"], reverse=True)
+    web_stocks = [{
+        "dt": r["dt"], "c": r["code"], "n": r["name"], "m": r["mkt"], "i": r["ind"],
+        "p": r["price"], "ch": r["chg"], "v": r["lots"], "vr": r["vr"], "rs": r["rs_rk"], "s": r["v21"],
+        "p5": r["p5"], "m20": r["ma20"], "mc": round(r["mc"]),
+        "pe": round(r["pe"], 1) if r.get("pe") is not None else None,
+        "yoy": round(r["yoy"], 1) if r.get("yoy") is not None else None,
+        "z": r["zhu"], "zd": r.get("zhu_dir", 1 if r["zhu"] else 0), "bd": r.get("b60_dir", 1 if r["b60"] else 0), "bsl": r.get("b60_sl", r.get("m20sl", 0.0)), "bb": r.get("b60_bias", r.get("bias20", 0.0)), "b": r["b60s"], "bm": r["bm"], "m240_60": r.get("m240_60"), "b240_60": r.get("b240_60"), "fl": r["fl"], "tl": r["tl"], "il": r["il"],
+        "vw": r["vwap"], "sl": r["sl"], "t1": r["t1"], "t2": r["t2"], "g": r["gap_t"],
+        "tYi": r.get("t_yi", 0.0), "iYi": r.get("i_yi", 0.0), "pv5": r.get("pv5_yi", 0.0),
+        "pvs": r.get("pv_stk", 0), "istk": r.get("i_stk", 0), "isc": r.get("inflow_sc", 0.0),
+        **({"rv": r["rv"]} if r.get("rv") else {}),
+        **({"b240x": r["b240x"]} if r.get("b240x") else {})
+    } for r in sorted_stocks]
+
+    with open(os.path.join(DATA_DIR, "v21_latest.json"), "w", encoding="utf-8") as f:
+        json.dump(
+            {"meta": meta_out, "stocks": web_stocks, "sourceInfo": f"V21.9.0 自動更新 {trade_dt}（同步率 {sync_rate}%｜含{dual_bt['sampleSize']}檔3月回測）"},
+            f, ensure_ascii=False, separators=(",", ":")
+        )
+    with open(os.path.join(DATA_DIR, "dual_alert_backtest.json"), "w", encoding="utf-8") as f:
+        json.dump(dual_bt, f, ensure_ascii=False, indent=2)
+    with open(os.path.join(DATA_DIR, "taiex_regime_backtest.json"), "w", encoding="utf-8") as f:
+        json.dump(taiex_bt, f, ensure_ascii=False, indent=2)
+    with open(os.path.join(DATA_DIR, "sector_flow.json"), "w", encoding="utf-8") as f:
+        json.dump(sector_analysis, f, ensure_ascii=False, indent=2)
+    with open(os.path.join(DATA_DIR, "mocha_daytrade_backtest.json"), "w", encoding="utf-8") as f:
+        json.dump(mocha_bt, f, ensure_ascii=False, indent=2)
+
+    # 2. V21.9.0 kline_bundle.json: Include TAIEX & OTC real daily bars + Top20/Core daily & 60m real bars!
+    bundle_codes = set([r["code"] for r in top10] + [r["code"] for r in rs20[:10]] + ["2330", "2317", "2454", "2308", "2303", "2382", "3711", "2412", "2597", "2610", "2618", "1303", "2881", "2882", "6614", "3023"])
+    kline_bundle = {"tradeDate": trade_dt, "indices": {}, "indices60m": {}, "daily": {}, "k60m": {}}
+    for ik in ("TAIEX", "OTC"):
+        if gfr.get(ik):
+            kline_bundle["indices"][ik] = [
+                {"t": r[0][:10], "o": round(r[1], 2), "h": round(r[2], 2), "l": round(r[3], 2), "c": round(r[4], 2), "v": int(r[5])}
+                for r in gfr[ik][-260:]
+            ]
+    if tx_60m and tx_60m.get("bars"):
+        kline_bundle["indices60m"]["TAIEX"] = tx_60m["bars"]
+    if otc_60m and otc_60m.get("bars"):
+        kline_bundle["indices60m"]["OTC"] = otc_60m["bars"]
+    for c in bundle_codes:
+        if c in daily_cache_mem:
+            kline_bundle["daily"][c] = daily_cache_mem[c]
+        if c in k60_cache_mem:
+            kline_bundle["k60m"][c] = k60_cache_mem[c]
+    with open(os.path.join(DATA_DIR, "kline_bundle.json"), "w", encoding="utf-8") as f:
+        json.dump(kline_bundle, f, ensure_ascii=False, separators=(",", ":"))
+
+    # 3. Build 15-item Markdown Report & CSV
+    inf = sorted(ist, key=lambda x: (x["achg"], x["il"]), reverse=True)[:6]
+    outf = sorted(ist, key=lambda x: (x["achg"], x["il"]))[:6]
+    md = [
+        f"# 台股二十大指標最終版（V21.9.0 雲端全自動版）每日量化戰情報告（{trade_dt}）",
+        f"**行情基準日**：`{trade_dt}`（同步率 `{sync_rate}%`）｜**美股最新基準日**：`{us_impact['usDate']}`（{us_impact['sessionLabel']}）｜**產出時間**：{ts_now}｜**有效樣本**：`{len(stocks)}` 檔｜**大盤 V21 總分**：**`{mkt_tot}/100`（{st_m}／{act_m}）**\n",
+        "---", "## 1｜全球經濟與美股"
+    ]
+    for g in global_list:
+        md.append(f"- **{g['name']} (`{g['sym']}`)**：`{g['val']}`（`{g['chg']:+.2f}%`，`{g['dt']}`）")
+    md += [
+           f"- **🇺🇸→🇹🇼 美股最新收盤連動預判（{us_impact['usDate']}｜{us_impact['sessionLabel']}）**：**{us_impact['headline']}**（已納入指標 04 評分 `{us_impact['scoreDelta']:+.1f}` 分）。{us_impact['estOpenNote']}",
+           f"- **開盤應對建議**：{us_impact['actionNote']}",
+           f"- **宏觀設定**：{MACRO['note']}；景氣 `{MACRO['ndc_score']}` 分（{MACRO['ndc_signal']}）、PMI `{MACRO['pmi']}%`、Fed `{MACRO['fed_rate']}%`。" + (f" {check_macro_stale(MACRO)}" if check_macro_stale(MACRO) else "") + "\n",
+           "## 2｜台股大盤趨勢",
+           f"- **加權指數**：`{txc:,.2f}`（`{txch:+.2f}%`，`{trade_dt}`）｜**櫃買指數**：`{otc_disp}`",
+           f"- **加權 60分K 三刀流 / MA240**：" + (f"20MA `{tx_60m['m20']:,.1f}`／60MA `{tx_60m['m60']:,.1f}`／**240MA `{tx_60m['m240']:,.1f}`**（乖離 `{tx_60m['b240']:+.2f}%`｜斜率 `{tx_60m['sl240']:+.3f}%`｜{tx_60m['status']}）" if tx_60m else "待更新"),
+           f"- **櫃買 60分K 三刀流 / MA240**：" + (f"20MA `{otc_60m['m20']:,.2f}`／60MA `{otc_60m['m60']:,.2f}`／**240MA `{otc_60m['m240']:,.2f}`**（乖離 `{otc_60m['b240']:+.2f}%`｜斜率 `{otc_60m['sl240']:+.3f}%`｜{otc_60m['status']}）" if otc_60m else "待更新"),
+           f"- **市場廣度與站上 20MA（全市場 100% 逐檔實算）**：漲 `{up_all}`／跌 `{down_all}`／平 `{flat_all}`／漲停 `{lu_all}` 家｜站上 20MA **`{p20}%`**（**`{abv20_all_cnt}/{total_all}` 檔全市場零抽樣**；不含 ETF `{p20_eq}%`）｜站上 60MA `{p60}%`。\n",
+           "## 3｜二十大指標逐項評分（100分制）\n", "| 編號 | 項目 | 權重 | 實得 | 評估依據 |", "| :---: | :--- | :---: | :---: | :--- |"]
+    for it in indicators_list:
+        md.append(f"| {it['id']} | {it['name']} | {it['w']} | **{it['sc']}** | {it['note']} |")
+    md += [f"| **總計** | **V21 綜合評分** | **100** | **{mkt_tot}** | **{st_m} — {act_m}** |\n",
+           "## 4｜領先指標與落後指標",
+           f"- **領先**：景氣領先「{MACRO['ndc_trend']}」、PMI新訂單 `{MACRO['pmi_new']}%`、費半 `{gsum.get('SOX', {}).get('chg', 0):+.2f}%`、美債10Y `{u10}%`。",
+           f"- **落後/同時**：站上20MA占比 `{p20}%`、上市三大法人 `{twi.get('tot', 'N/A')}` 億、全市場融資變動 `{tmc:+,.0f}` 張。\n",
+           "## 5｜台股版塊資金流入分析與連續流向提醒\n"]
+    md.append("### 🔔 版塊連續流出流入提醒")
+    for al in sector_analysis.get("streakAlerts", []):
+        md.append(f"- **[{al['tag']}] {al['title']}**：{al['detail']}")
+    md += [
+        "\n### 🟢 主要資金流入版塊（前 6 大｜含估計成交億、量價淨流億、法人億與連流天數）\n",
+        "| 版塊 | 家數 | 成交額(佔比) | 量價淨流(億) | 法人金額(億/張) | 均漲跌 | 連流天數(近5日) | 資金定性 |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |"
+    ]
+    for r in sector_analysis.get("inflowSectors", []):
+        st_s = f"連{r['priceStreak']}日入" if r['priceStreak'] > 0 else (f"連{abs(r['priceStreak'])}日出" if r['priceStreak'] < 0 else "持平")
+        dots = "".join("🔴" if d == "+" else ("🟢" if d == "-" else "⚪") for d in r.get("streak5d", []))
+        md.append(f"| **{r['ind']}** | {r['cnt']} | {r['tYi']:.1f}億 ({r['tShare']}%) | **{r['pvYi']:+.1f}** | {r['iYi']:+.1f}億 ({r['il']:+,.0f}) | {r['achg']:+.2f}% | {st_s} {dots} | {r['flowTag']} |")
+    for r in sector_analysis.get("inflowSectors", [])[:3]:
+        md += [
+            f"\n#### 🔥 主要流入版塊【{r['ind']}】10 檔主要個股（量價淨流 `{r['pvYi']:+.1f}` 億｜法人 `{r['iYi']:+.1f}` 億）\n",
+            "| # | 代號名稱 | 定位 | 收盤 | 漲跌 | 成交額(億) | 法人(張/億) | RS | V21 | 3%停損 |",
+            "| :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
+        ]
+        for idx_s, st in enumerate(r.get("top10", [])[:10], 1):
+            md.append(f"| {idx_s} | **{st['c']} {st['n']}** | {st['role']} | {st['p']} | {st['ch']:+.2f}% | {st['tYi']:.2f} | {st['il']:+,.0f} ({st['iYi']:+.2f}億) | {st['rs']} | **{st['s']}** | {st['sl']} |")
+
+    md += [
+        "\n## 6｜台股版塊資金流出分析（前 6 大＋主要流出版塊 10 檔個股）\n",
+        "| 版塊 | 家數 | 成交額(佔比) | 量價淨流(億) | 法人金額(億/張) | 均漲跌 | 連流天數(近5日) | 資金定性 |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |"
+    ]
+    for r in sector_analysis.get("outflowSectors", []):
+        st_s = f"連{r['priceStreak']}日入" if r['priceStreak'] > 0 else (f"連{abs(r['priceStreak'])}日出" if r['priceStreak'] < 0 else "持平")
+        dots = "".join("🔴" if d == "+" else ("🟢" if d == "-" else "⚪") for d in r.get("streak5d", []))
+        md.append(f"| **{r['ind']}** | {r['cnt']} | {r['tYi']:.1f}億 ({r['tShare']}%) | **{r['pvYi']:+.1f}** | {r['iYi']:+.1f}億 ({r['il']:+,.0f}) | {r['achg']:+.2f}% | {st_s} {dots} | {r['flowTag']} |")
+    for r in sector_analysis.get("outflowSectors", [])[:3]:
+        md += [
+            f"\n#### 🧊 主要流出版塊【{r['ind']}】10 檔主要個股（量價淨流 `{r['pvYi']:+.1f}` 億｜法人 `{r['iYi']:+.1f}` 億）\n",
+            "| # | 代號名稱 | 定位 | 收盤 | 漲跌 | 成交額(億) | 法人(張/億) | RS | V21 | 3%停損 |",
+            "| :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |"
+        ]
+        for idx_s, st in enumerate(r.get("top10", [])[:10], 1):
+            md.append(f"| {idx_s} | **{st['c']} {st['n']}** | {st['role']} | {st['p']} | {st['ch']:+.2f}% | {st['tYi']:.2f} | {st['il']:+,.0f} ({st['iYi']:+.2f}億) | {st['rs']} | **{st['s']}** | {st['sl']} |")
+    md += ["\n## 7｜強勢股 RS 前 20 名\n", "| 排名 | 代號 | 名稱 | 產業 | 收盤 | 漲跌 | RS百分位 | 60分K MA240 (乖離%) | 張數 | V21 |", "| :---: | :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |"]
+    for i, r in enumerate(rs20, 1):
+        m240_s = f"{r['m240_60']} ({r['b240_60']:+.1f}%)" if r.get("m240_60") else "—"
+        md.append(f"| {i} | {r['code']} | {r['name']} | {r['ind']} | {r['price']} | {r['chg']:+.2f}% | **{r['rs_rk']}** | {m240_s} | {r['lots']:,} | **{r['v21']}** |")
+    md += ["\n## 8｜主升段候選股 TOP10\n", "| 排名 | 代號名稱 | 產業 | V21 | 定位 | RS | 朱家泓 | 60分K MA240 (乖離%) | 60分K三刀流(20/60/240MA) |", "| :---: | :--- | :--- | :---: | :--- | :---: | :---: | :---: | :--- |"]
+    for i, r in enumerate(top10, 1):
+        st, ac = lbl(r["v21"])
+        m240_s = f"**{r['m240_60']}** ({r['b240_60']:+.1f}%)" if r.get("m240_60") else "—"
+        md.append(f"| {i} | **{r['code']} {r['name']}** | {r['ind']} | **{r['v21']}** | {st}({ac}) | {r['rs_rk']} | {'✅' if r['zhu'] else '—'} | {m240_s} | {r['b60s']} |")
+    md += ["\n## 9｜突破機率 TOP3"]
+    for i, r in enumerate(top3, 1):
+        m240_t = f"｜60分K MA240 `{r['m240_60']}` (`{r['b240_60']:+.1f}%`)" if r.get("m240_60") else ""
+        md.append(f"{i}. **{r['code']} {r['name']}** — V21 `{r['v21']}`｜RS `{r['rs_rk']}`｜量比 `{r['vr']}x`｜法人 `{r['il']:+,.0f}` 張{m240_t}｜{r['b60s']}｜{r['gap_t']}")
+    md += ["\n## 10｜跳空突破及回補分析\n", "| 代號名稱 | 收盤 | 漲跌 | 量比 | 缺口狀態 | 法人(張) | V21 |", "| :--- | :---: | :---: | :---: | :--- | :---: | :---: |"]
+    if not gaps:
+        md.append("| 今日無明顯向上突破缺口 | - | - | - | - | - | - |")
+    else:
+        for r in gaps:
+            md.append(f"| {r['code']} {r['name']} | {r['price']} | {r['chg']:+.2f}% | {r['vr']}x | {r['gap_t']} | {r['il']:+,.0f} | {r['v21']} |")
+    md += ["\n## 11｜法人籌碼與成本", f"- 上市：`{twi.get('tot', 'N/A')}` 億（外資 `{fyi}`／投信 `{tryi}`）｜上櫃：`{oti.get('tot', 'N/A')}` 億{otc_tag}｜期貨：{mn['07']}。\n", "| 代號名稱 | 外資(張) | 投信(張) | 合計(張) | 融資增減 | 20日成本(VWAP) |", "| :--- | :---: | :---: | :---: | :---: | :---: |"]
+    for r in top10:
+        md.append(f"| {r['code']} {r['name']} | {r['fl']:+,.0f} | {r['tl']:+,.0f} | {r['il']:+,.0f} | {r['mc']:+,.0f} | {r['vwap']} |")
+    md += ["\n## 12｜個股買進與停損價格\n", "| 代號名稱 | 現價 | 建議買進區 | 估算成本 | 停損(3%) | 目標1 | 目標2 | 風報比 | 賣出訊號 |", "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |"]
+    for r in top10:
+        bl = round(min(r["price"], max(r["ma5"], r["price"] * 0.985)), 2)
+        bh = round(r["price"] * 1.015, 2)
+        md.append(f"| **{r['code']} {r['name']}** | {r['price']} | {bl}～{bh} | {r['vwap']} | **{r['sl']}** | {r['t1']} | {r['t2']} | {r['rr']}x | 破{r['sl']}或60分K破20MA |")
+    md += ["\n## 13｜市場風險警示"] + [f"- {x}" for x in ra]
+    md += [
+        "\n## 14｜隔日／開盤操作策略",
+        f"- **統一建議總倉位**：**{pos_note}**；開盤前 30 分鐘不追高，鎖定突破 TOP3 與主升段 TOP10，回測日均價或 60分K 20MA 承接並嚴守 **3% 停損**。",
+        f"- **美股最新連動應對（{us_impact['usDate']}）**：{us_impact['actionNote']}\n",
+        "## 15｜模型預測與實際結果檢討",
+    ] + rev_l
+
+    bb_b, bb_s = dual_bt["bestBull"], dual_bt["bestBear"]
+    md += [
+        f"\n## 16｜雙流共振全市場 {dual_bt['sampleSize']:,} 檔近 3 個月回測與最佳多空提醒數值",
+        f"- **回測規模**：全市場 **`{dual_bt['sampleSize']:,}` 檔**（近3月曾觸發朱家泓架構 `{dual_bt['triggeredStocks']:,}` 檔｜真實 60分K 驗證 `{dual_bt['real60mCount']:,}` 檔＋等比例 5/13/53MA 代理 `{dual_bt['proxyCount']:,}` 檔）｜區間：`{dual_bt['windowStart']}` ～ `{dual_bt['windowEnd']}`｜共測 **`{dual_bt['gridCombos']}` 組多空網格**｜單股 `{dual_bt['cooldownDays']}` 日反重疊冷卻｜已扣台股成本 `{dual_bt['costPct']}%`。",
+        f"- **🚀 看漲雙流共振最佳提醒數值**：乖離率 `0% ～ +{bb_b['biasMax']}%`、量比 `≥ {bb_b['vrMin']}x`、60分K 20MA 斜率 `≥ +{bb_b['slopeMin']}%`、停損 `{bb_b['slPct']}%`（近3月有效不重疊觸發 **`{bb_b['trades']}` 筆** ｜ 勝率 **{bb_b['winRate']}%** ｜ 單筆平均淨報酬 **{bb_b['avgRet']:+.2f}%** ｜ 獲利因子 PF **{bb_b['pf']}**）。",
+        f"- **🔻 看跌雙流共振最佳提醒數值**：負乖離 `{bb_s['biasMax']}% ～ 0%`、破線量比 `≥ {bb_s['vrMin']}x`、60分K 20MA 斜率 `≤ {bb_s['slopeMin']}%`、反彈解除線 `{bb_s['slPct']}%`（近3月有效不重疊觸發 **`{bb_s['trades']}` 筆** ｜ 勝率 **{bb_s['winRate']}%** ｜ 單筆平均淨報酬 **{bb_s['avgRet']:+.2f}%** ｜ 獲利因子 PF **{bb_s['pf']}**）。",
+        f"- **🛡️ 實戰位階自動判定**：目前大盤 V21 `{mkt_tot}` 分 → 建議啟用 **`{dual_bt['regimePresets'][dual_bt['recommendedRegime']]['name']}`**（多頭期望值檢核：`{dual_bt['bullStatus']}`；若處逆風自動套用 RS ≥ 85 ＋ 法人買超 ＋ 乖離 ≤ +4.5% 嚴選保護）。",
+        f"- **📐 多空獨立結算窗口**：多頭 10 日波段（`{dual_bt['bullWindow']['start']}` ～ `{dual_bt['bullWindow']['end']}`）｜空頭 5 日急跌（`{dual_bt['bearWindow']['start']}` ～ `{dual_bt['bearWindow']['end']}`）。",
+        f"- **🌤️ 大盤月線（20MA）順風 vs. 逆風看漲對照**：大盤站上 20MA 時做多 **`{dual_bt['bullByMarketRegime']['above20ma']['trades']}` 筆**（勝率 `{dual_bt['bullByMarketRegime']['above20ma']['winRate']}%`｜均報 `{dual_bt['bullByMarketRegime']['above20ma']['avgRet']:+.2f}%`｜PF **`{dual_bt['bullByMarketRegime']['above20ma']['pf']}`**） vs. 大盤跌破 20MA 時做多 **`{dual_bt['bullByMarketRegime']['below20ma']['trades']}` 筆**（勝率 `{dual_bt['bullByMarketRegime']['below20ma']['winRate']}%`｜均報 `{dual_bt['bullByMarketRegime']['below20ma']['avgRet']:+.2f}%`｜PF **`{dual_bt['bullByMarketRegime']['below20ma']['pf']}`**）。",
+        "\n| 方向/排名 | 乖離門檻 | 量比門檻 | 20MA斜率 | 停損線 | 有效筆數 | 勝率 | 均淨報酬 | 獲利因子(PF) |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for i, r in enumerate((dual_bt.get("bullTop5") or [])[:3], 1):
+        md.append(f"| 🚀 看漲 #{i} | ≤+{r['biasMax']}% | ≥{r['vrMin']}x | ≥+{r['slopeMin']}% | {r['slPct']}% | {r['trades']} | **{r['winRate']}%** | {r['avgRet']:+.2f}% | **{r['pf']}** |")
+    for i, r in enumerate((dual_bt.get("bearTop5") or [])[:3], 1):
+        md.append(f"| 🔻 看跌 #{i} | ≥{r['biasMax']}% | ≥{r['vrMin']}x | ≤{r['slopeMin']}% | {r['slPct']}% | {r['trades']} | **{r['winRate']}%** | {r['avgRet']:+.2f}% | **{r['pf']}** |")
+    if taiex_bt.get("calibrated"):
+        _cur = taiex_bt["current"]
+        _sv = taiex_bt["strategyVsBuyHold"]
+        md += [
+            f"\n## 17｜大盤 2 年位階回測 × 2,000 檔共振風險警示（{taiex_bt['windowStart']} ～ {taiex_bt['windowEnd']}）",
+            f"- **目前大盤位階判定**：**`{_cur['regimeName']}`**（風險等級 **`{_cur['riskLevel']}/5` — {_cur['riskLabel']}**｜建議總倉位上限 **`{_cur['posCap']}`**）。",
+            f"- **關鍵均線與 2,000 檔廣度**：收盤 `{_cur['c']:,.1f}`｜20MA `{_cur['m20']:,.0f}`（`{_cur['b20']:+.2f}%`）｜60MA `{_cur['m60']:,.0f}`（`{_cur['b60']:+.2f}%`）｜240MA 年線 `{_cur['m240']:,.0f}`（`{_cur['b240']:+.2f}%`）｜2,000 檔站上月線 **`{_cur['abv20Pct']}%`**。",
+            f"- **大盤 60分K MA240 分水嶺**：加權 60分K 240MA " + (f"`{tx_60m['m240']:,.1f}`（`{tx_60m['b240']:+.2f}%`，{tx_60m['status']}）" if tx_60m else "待更新") + "｜櫃買 60分K 240MA " + (f"`{otc_60m['m240']:,.2f}`（`{otc_60m['b240']:+.2f}%`，{otc_60m['status']}）" if otc_60m else "待更新") + "。",
+            f"- **2 年動態控倉回測驗證（{taiex_bt['tradingDays']} 交易日）**：V21.9.0 六階控倉總報酬 **`{_sv['v21Regime']['totalRet']:+.2f}%`** / 最大回撤 MDD **`{_sv['v21Regime']['mdd']}%`** / Calmar **`{_sv['v21Regime']['calmar']}`** vs. 大盤滿倉死抱總報酬 `{_sv['buyHold']['totalRet']:+.2f}%` / MDD `{_sv['buyHold']['mdd']}%`（少扛 **`{_sv['drawdownSavedPct']}%`** 跌幅，年化波動降低 **`{_sv['volReducedPct']}%`**）。",
+            "\n### 2 年六大位階歷史統計（未來 5日 / 10日 / 20日大盤實測）\n",
+            "| 位階燈號 | 建議倉位 | 出現天數(占比) | 未來5日勝率/均報 | 未來10日勝率/均報 | 未來20日勝率/均報 | 20日均回撤/最壞 |",
+            "| :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+        ]
+        for rs in taiex_bt.get("regimeStats", []):
+            md.append(
+                f"| {rs['name']} | {rs['posCap']} | {rs['days']}天 ({rs['pctDays']}%) | "
+                f"{rs['win5']}% / {rs['ret5']:+.2f}% | {rs['win10']}% / {rs['ret10']:+.2f}% | "
+                f"**{rs['win20']}%** / **{rs['ret20']:+.2f}%** | {rs['avgDd20']:.2f}% / {rs['worstDd20']:.2f}% |"
+            )
+        _rw = taiex_bt.get("reboundWatch") or {}
+        if _rw.get("checks"):
+            _st_txt = "✅ 已達標 ≥2 燈・可分批右側回補" if _rw.get("passedCount", 0) >= 2 else "🛡️ 未達標・嚴守現金紀律"
+            md += [
+                f"\n### 🚦 右側轉折抄底三燈號同步狀態（{_rw.get('passedCount', 0)}/{_rw.get('totalChecks', 3)}｜{_st_txt}｜同步時間 `{_rw.get('syncedAt', ts_now)}`）\n",
+                "| 燈號 | 右側確認條件 | 狀態 | 目前即時數值 |",
+                "| :---: | :--- | :---: | :--- |",
+            ]
+            for _i, _ck in enumerate(_rw["checks"], 1):
+                md.append(f"| 燈號 {_i} | {_ck['label']} | {'✅ 亮綠燈' if _ck['ok'] else '⬜ 未達標'} | {_ck['now']} |")
+        md.append("\n### 今日系統位階風險提醒")
+        for al in taiex_bt.get("riskAlerts", []):
+            ic = "🚨" if al["level"] == "danger" else ("⚠️" if al["level"] == "warn" else "✅")
+            md.append(f"- {ic} **[{al['tag']}] {al['title']}**：{al['detail']}")
+
+    md += [
+        f"\n## 18｜大盤趨勢反轉提醒 × 全市場熱門股深度分析（{trade_dt}）",
+        f"- **🧭 大盤趨勢反轉判定**：**`{mkt_trend_rev['label']}`**（空翻多訊號 `{mkt_trend_rev['bullTurnScore']}/100`｜多翻空警戒 `{mkt_trend_rev['bearTurnScore']}/100`｜關鍵確認線 `{mkt_trend_rev['confirmLine']:,.1f}`｜防守警戒線 `{mkt_trend_rev['warnLine']:,.1f}`）。",
+        f"- **操作指引**：{mkt_trend_rev['actionAdvice']}",
+        f"- **🔥 熱門股資金集中度**：Top 20 熱門股合計成交 **`{hot_stocks_analysis['summary']['top20TurnoverYi']:.1f}` 億**（佔全市場 **`{hot_stocks_analysis['summary']['top20SharePct']}%`**），法人淨額 `{hot_stocks_analysis['summary']['top20InstiYi']:+.1f}` 億；真主流 `{hot_stocks_analysis['summary']['bullMainCnt']}` 檔 vs. 誘多／下殺警戒 `{hot_stocks_analysis['summary']['trapCnt']}` 檔。\n",
+        "| # | 代號名稱 | 產業 | 熱門定位 | 收盤 | 漲跌 | 成交額(億) | 量比 | 法人(張/億) | V21 | 3%停損 |",
+        "| :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for _hi, _hx in enumerate((hot_stocks_analysis.get("top20") or [])[:12], 1):
+        md.append(f"| {_hi} | **{_hx['c']} {_hx['n']}** | {_hx['i']} | {_hx['hotTag']} | {_hx['p']} | {_hx['ch']:+.2f}% | **{_hx['tYi']:.1f}** | {_hx['vr']:.2f}x | {_hx['il']:+,.0f} ({_hx['iYi']:+.1f}億) | {_hx['s']} | {_hx['sl']} |")
+
+    md += [
+        f"\n## 19｜個股資金流入深度分析 × 三刀流剛突破 240MA 起漲雷達（{trade_dt}）",
+        f"- **💸 個股資金流入統計**：全市場符合資金流入條件共 `{stock_inflow_analysis['summary']['qualifiedCnt']}` 檔（價量×法人雙流入 `{stock_inflow_analysis['summary']['dualInflowCnt']}` 檔｜連 3 日以上流入 `{stock_inflow_analysis['summary']['consecInflowCnt']}` 檔｜Top 20 法人合計買超 **`{stock_inflow_analysis['summary']['top20InstiYi']:+.1f}` 億**）。\n",
+        "### 💸 個股資金流入 TOP 12（量價淨流入 × 法人買超金額 × 連續天數）\n",
+        "| # | 代號名稱 | 產業 | 資金定性 | 收盤(漲跌%) | 成交額(億) | 量價淨流(近5日) | 法人(億/佔比%) | 連流天數 | V21 |",
+        "| :---: | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for _si_i, _si_x in enumerate((stock_inflow_analysis.get("top25") or [])[:12], 1):
+        md.append(
+            f"| {_si_i} | **{_si_x['c']} {_si_x['n']}** | {_si_x['i']} | {_si_x['inflowTag']} | {_si_x['p']} ({_si_x['ch']:+.2f}%) | "
+            f"{_si_x['tYi']:.1f} | **{_si_x['pvYi']:+.1f}億** (5日{_si_x['pv5Yi']:+.1f}) | **{_si_x['iYi']:+.1f}億** ({_si_x['iRatio']:.0f}%) | 價{_si_x['pvStk']}日/法{_si_x['iStk']}日 | {_si_x['s']} |"
+        )
+    md += [
+        f"\n### ⚔️ 三刀流剛突破 240MA 起漲分析（共 `{blade240_analysis['summary']['total']}` 檔｜三刀初成 `{blade240_analysis['summary']['trioFreshCnt']}`｜剛破240MA `{blade240_analysis['summary']['justCrossCnt']}`｜吸金共振 `{blade240_analysis['summary']['inflowDual240Cnt']}` 檔）\n",
+        "| # | 代號名稱 | 突破階段 | 距今突破 | 60K 240MA (乖離%) | 現價(漲跌%) | 資金流入(法人億) | 量比 | 建議買區 | 3%停損 |",
+        "| :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+    ]
+    for _bi, _bx in enumerate((blade240_analysis.get("list") or [])[:15], 1):
+        _inf_tag = f"✅ {_bx['iYi']:+.1f}億" if _bx["hasInflow"] else f"觀察 {_bx['iYi']:+.1f}億"
+        md.append(
+            f"| {_bi} | **{_bx['c']} {_bx['n']}** | {_bx['stageLbl']} | {_bx['agoTxt']} | **{_bx['m240']}** ({_bx['b240']:+.2f}%) | "
+            f"{_bx['p']} ({_bx['ch']:+.2f}%) | {_inf_tag} | {_bx['vr']:.2f}x | {_bx['buyLow']}～{_bx['buyHigh']} | **{_bx['sl']}** |"
+        )
+
+    if mocha_bt.get("calibrated"):
         _mf, _mu, _fl = mocha_bt["overallFiltered"], mocha_bt["overallUnfiltered"], mocha_bt["filterLift"]
         _mt20 = mocha_bt.get("overallTop20") or _mf
         _mlong = mocha_bt.get("overallLong") or _mf
         _m_sec = [
-            f"\n## 20｜⚡ 摩卡當沖 V21.9.11 現股專精版 × 45 檔股期標的海選 → 現股勝率最高 TOP 20（{mocha_bt['windowStart']} ～ {mocha_bt['windowEnd']}）",
+            f"\n## 20｜⚡ 摩卡當沖 V21.9.11 純現股專精版 × 45 檔股期標的海選 → 現股勝率最高 TOP 20（{mocha_bt['windowStart']} ～ {mocha_bt['windowEnd']}）",
             f"- **🏆 現股勝率最高 TOP 20 組（純現股扣 0.2355% 稅費｜真保本鎖 +0.2855%）**：`{_mt20['trades']}` 筆｜**現股淨勝率 `{_mt20['spotWinRate']}%`**（實贏 `{_mt20.get('realWinRate',0)}%`／現股保本 `{_mt20.get('beRate',0)}%`／虧損 `{_mt20.get('lossRate',0)}%`）｜現股均淨報 **`{_mt20['avgSpotRet']:+.3f}%`**｜現股 PF **`{_mt20['spotPF']}`**。",
             f"- **📊 全 45 檔股期標的池**：`{_mf['trades']}` 筆｜現股淨勝率 **`{_mf['spotWinRate']}%`**（實贏 `{_mf.get('realWinRate',0)}%`／保本 `{_mf.get('beRate',0)}%`／虧損 `{_mf.get('lossRate',0)}%`）｜現股均淨報 `{_mf['avgSpotRet']:+.3f}%`｜現股 PF **`{_mf['spotPF']}`**。",
             f"- **🚀 現股純做多免借券組（S1+S2+S4+S5）**：`{_mlong['trades']}` 筆｜現股淨勝率 `{_mlong['spotWinRate']}%`｜均淨報 `{_mlong['avgSpotRet']:+.3f}%`｜PF **`{_mlong['spotPF']}`**。",
             f"- **濾網避雷實證**：共避開 **`{_fl['tradesAvoided']}` 筆**雜訊單（現股勝率 `{_fl['spotWinRateDelta']:+.1f}%`／現股 PF `{_fl['spotPfDelta']:+.2f}`）。\n",
-            "| 戰法 | 筆數 | 原始勝率 | 現股淨勝率 | 實贏% | 現股保本% | 虧損% | 現股均淨報 | 現股 PF |",
+            "| 純現股戰法 | 筆數 | 原始勝率 | 現股淨勝率 | 實贏% | 現股保本% | 虧損% | 現股均淨報 | 現股 PF |",
             "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
         ]
         for _st in mocha_bt.get("byStrategy", []):
