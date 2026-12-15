@@ -3247,9 +3247,9 @@ def _tw_tick(p):
 
 
 def run_mocha_daytrade_backtest(stocks, daily_cache_mem, trade_dt, ts_now):
-    """V21.9.10 摩卡當沖精華 45 檔期交所股期海選 → 當沖勝率最高 TOP 20 ＋ 開盤 5 分鐘快照引擎"""
+    """V21.9.11 摩卡當沖現股專精版（Spot-First）× 45 檔股期標的海選 → 現股勝率最高 TOP 20"""
     SPOT_COST = 0.2355
-    FUT_COST = 0.0240
+    SPOT_BE_RAW = 0.2855
     smap = {s["code"]: s for s in stocks}
 
     tx_5m_raw = yf_ohlcv("^TWII", "60d", "5m")
@@ -3268,73 +3268,70 @@ def run_mocha_daytrade_backtest(stocks, daily_cache_mem, trade_dt, ts_now):
     def _sum_tr(trs):
         n = len(trs)
         if n == 0:
-            return {"trades": 0, "rawWinRate": 0.0, "spotWinRate": 0.0, "futWinRate": 0.0,
+            return {"trades": 0, "rawWinRate": 0.0, "spotWinRate": 0.0,
                     "realWinRate": 0.0, "beRate": 0.0, "lossRate": 0.0,
-                    "avgRawRet": 0.0, "avgSpotRet": 0.0, "avgFutRet": 0.0, "spotPF": 0.0, "futPF": 0.0}
-        def _pf(arr):
-            gw = sum(v for v in arr if v > 0)
-            gl = abs(sum(v for v in arr if v <= 0))
-            return round(min(9.99, gw / gl), 2) if gl > 1e-6 else (9.99 if gw > 0 else 0.0)
+                    "avgRawRet": 0.0, "avgSpotRet": 0.0, "spotPF": 0.0}
         rr = [x["rawRet"] for x in trs]
         sr = [x["spotRet"] for x in trs]
-        fr = [x["futRet"] for x in trs]
-        rw = sum(1 for x in trs if x.get("reason") != "BE" and x["futRet"] >= 0.12)
-        be = sum(1 for x in trs if not (x.get("reason") != "BE" and x["futRet"] >= 0.12) and x["futRet"] >= -0.05)
+        rw = sum(1 for x in trs if x.get("reason") != "BE" and x["spotRet"] >= 0.20)
+        be = sum(1 for x in trs if not (x.get("reason") != "BE" and x["spotRet"] >= 0.20) and x["spotRet"] >= 0.0)
         ls = n - rw - be
+        gw = sum(v for v in sr if v > 0)
+        gl = abs(sum(v for v in sr if v <= 0))
+        spf = round(min(9.99, gw / gl), 2) if gl > 1e-6 else (9.99 if gw > 0 else 0.0)
         return {
             "trades": n,
             "rawWinRate": round(sum(1 for v in rr if v > 0) / n * 100.0, 1),
             "spotWinRate": round(sum(1 for v in sr if v > 0) / n * 100.0, 1),
-            "futWinRate": round(sum(1 for v in fr if v > 0) / n * 100.0, 1),
             "realWinRate": round(rw / n * 100.0, 1),
             "beRate": round(be / n * 100.0, 1),
             "lossRate": round(ls / n * 100.0, 1),
             "avgRawRet": round(sum(rr) / n, 3),
             "avgSpotRet": round(sum(sr) / n, 3),
-            "avgFutRet": round(sum(fr) / n, 3),
-            "spotPF": _pf(sr),
-            "futPF": _pf(fr),
+            "spotPF": spf,
         }
 
     def _classify_tier(sf):
         if sf["trades"] < 3: return "LOW"
-        if sf["futPF"] >= 1.25 and sf["futWinRate"] >= 55.0 and sf["realWinRate"] >= 35.0: return "A"
-        if sf["futPF"] >= 1.00 and sf["futWinRate"] >= 45.0: return "B"
+        if sf["spotPF"] >= 1.25 and sf["spotWinRate"] >= 50.0 and sf["realWinRate"] >= 30.0: return "A"
+        if sf["spotPF"] >= 1.00 and sf["spotWinRate"] >= 42.0: return "B"
         return "C"
 
-    def _win_rank_score(sf):
+    def _win_rank_score(sf, spot_be_ticks=2):
         n = sf["trades"]
         if n == 0: return -999.0
         rel = 1.0 if n >= 4 else (0.65 if n == 3 else (0.35 if n == 2 else 0.15))
-        base = sf["futWinRate"] * 0.42 + sf["realWinRate"] * 0.38 + min(sf["futPF"], 4.0) * 9.0 + max(-0.5, min(sf["avgFutRet"], 0.8)) * 18.0 + min(n, 12) * 0.6
-        if sf["futPF"] < 1.0: base -= 25.0
+        tb = 4.0 if spot_be_ticks <= 1 else (1.5 if spot_be_ticks == 2 else -4.0)
+        base = sf["spotWinRate"] * 0.45 + sf["realWinRate"] * 0.35 + min(sf["spotPF"], 4.0) * 9.5 + max(-0.5, min(sf["avgSpotRet"], 0.8)) * 20.0 + min(n, 14) * 0.5 + tb
+        if sf["spotPF"] < 1.0: base -= 25.0
         return round(base * rel, 2)
 
-    def _exit(dbars, idx, side, epx, sl, tp, cutoff, use_be=True, be_trigger_r=0.65):
+    def _exit(dbars, idx, side, epx, sl, tp, cutoff, use_be=True, be_trig_r=0.80, be_min_pct=0.68):
         xpx, rsn = epx, "TIME"
         cur_sl = sl
         risk = abs(epx - sl)
         be_armed = False
-        be_px = epx * (1.0 + (FUT_COST + 0.03) / 100.0) if side == 1 else epx * (1.0 - (FUT_COST + 0.03) / 100.0)
+        trig_dist = max(risk * be_trig_r, epx * (be_min_pct / 100.0))
+        be_px = epx * (1.0 + SPOT_BE_RAW / 100.0) if side == 1 else epx * (1.0 - SPOT_BE_RAW / 100.0)
         for j in range(idx + 1, len(dbars)):
             b = dbars[j]
             hhmm = b["t"][11:16]
             if side == 1:
                 if b["l"] <= cur_sl: xpx, rsn = cur_sl, ("BE" if be_armed else "SL"); break
                 if tp is not None and b["h"] >= tp: xpx, rsn = tp, "TP"; break
-                if use_be and (not be_armed) and risk > 0 and b["h"] >= epx + risk * be_trigger_r:
+                if use_be and (not be_armed) and risk > 0 and b["h"] >= epx + trig_dist:
                     be_armed = True
                     if be_px > cur_sl: cur_sl = be_px
             else:
                 if b["h"] >= cur_sl: xpx, rsn = cur_sl, ("BE" if be_armed else "SL"); break
                 if tp is not None and b["l"] <= tp: xpx, rsn = tp, "TP"; break
-                if use_be and (not be_armed) and risk > 0 and b["l"] <= epx - risk * be_trigger_r:
+                if use_be and (not be_armed) and risk > 0 and b["l"] <= epx - trig_dist:
                     be_armed = True
                     if be_px < cur_sl: cur_sl = be_px
             xpx = b["c"]
             if hhmm >= cutoff: rsn = "CUTOFF"; break
         raw = ((xpx - epx) / epx * 100.0) if side == 1 else ((epx - xpx) / epx * 100.0)
-        return {"rawRet": round(raw, 4), "spotRet": round(raw - SPOT_COST, 4), "futRet": round(raw - FUT_COST, 4), "reason": rsn}
+        return {"rawRet": round(raw, 4), "spotRet": round(raw - SPOT_COST, 4), "reason": rsn}
 
     def _sim_one(it):
         raw5 = yf_ohlcv(it["tk"], "60d", "5m")
@@ -3392,7 +3389,7 @@ def run_mocha_daytrade_backtest(stocks, daily_cache_mem, trade_dt, ts_now):
                 vwap.append(cpv / cv)
                 cl.append(b["c"])
 
-            # S1: 開盤跳空法（V21.9.10 解封版）
+            # S1: 開盤跳空法（現股精準版）
             b0 = dbars[0]
             gp = (b0["o"] / pc - 1.0) * 100.0
             r0 = max(b0["h"] - b0["l"], 1e-6)
@@ -3401,23 +3398,25 @@ def run_mocha_daytrade_backtest(stocks, daily_cache_mem, trade_dt, ts_now):
             upw0 = (b0["h"] - max(b0["o"], b0["c"])) / r0
             vr0 = (b0["v"] / pv) if pv > 0 else 0.0
             vr0_open = (b0["v"] / pv0) if pv0 > 0 else 0.0
-            if 1.2 <= gp <= 4.5 and b0["c"] > b0["o"] and p0 >= 0.58 and body0 >= 0.40 and upw0 <= 0.32 and (vr0 >= 0.04 or vr0_open >= 1.30) and b0["c"] >= vwap[0]:
+            if 1.2 <= gp <= 4.5 and b0["c"] > b0["o"] and p0 >= 0.58 and body0 >= 0.40 and upw0 <= 0.30 and (vr0 >= 0.04 or vr0_open >= 1.30) and b0["c"] >= vwap[0]:
                 tk = _tw_tick(b0["c"])
                 body_mid = (b0["o"] + b0["c"]) / 2.0
-                sl = max(b0["o"] - tk, min(body_mid, b0["c"] - tk * 3.0))
-                rk = max(b0["c"] - sl, tk * 2.0)
+                raw_sl = max(b0["o"] - tk, min(body_mid, b0["c"] - tk * 3.0))
+                rk = max(b0["c"] - raw_sl, b0["c"] * 0.0060)
+                sl = b0["c"] - rk
                 if rk / b0["c"] <= 0.022:
-                    tp = b0["c"] + rk * 1.25
+                    tp = b0["c"] + max(rk * 1.55, b0["c"] * 0.0095)
                     tr_u = _exit(dbars, 0, 1, b0["c"], sl, tp, "13:20", use_be=False); tr_u["code"], tr_u["strategy"], tr_u["side"] = it["c"], "S1_開盤跳空法", 1; ut.append(tr_u)
                     if tx_dir.get(b0["t"][11:16], 1) >= 0:
-                        tr_f = _exit(dbars, 0, 1, b0["c"], sl, tp, "10:30", use_be=True, be_trigger_r=0.75); tr_f["code"], tr_f["strategy"], tr_f["side"] = it["c"], "S1_開盤跳空法", 1; ft.append(tr_f)
+                        tr_f = _exit(dbars, 0, 1, b0["c"], sl, tp, "10:45", use_be=True, be_trig_r=0.85, be_min_pct=0.70); tr_f["code"], tr_f["strategy"], tr_f["side"] = it["c"], "S1_開盤跳空法", 1; ft.append(tr_f)
 
             boss_hi = max(b["h"] for b in dbars[:3])
-            t2, t3, t4, t2u, t3u, t4u = False, False, False, False, False, False
+            t2, t3, t4, t5, t2u, t3u, t4u, t5u = False, False, False, False, False, False, False, False
             for i in range(3, len(dbars) - 2):
                 b = dbars[i]
                 hm = b["t"][11:16]
                 gold = (hm <= "10:15")
+                pb_win = ("09:20" <= hm <= "10:30")
                 td = tx_dir.get(hm, 0)
                 av3 = sum(dbars[k]["v"] for k in range(max(0, i - 3), i)) / max(1, min(3, i))
                 vrb = (b["v"] / av3) if av3 > 0 else 1.0
@@ -3430,28 +3429,30 @@ def run_mocha_daytrade_backtest(stocks, daily_cache_mem, trade_dt, ts_now):
                 vw_bias = (b["c"] / vwap[i] - 1.0) * 100.0
                 m5_now = sum(cl[max(0, i - 4):i + 1]) / min(5, i + 1)
 
-                # S2: 強攻盤 × 魔王線放量突破（V21.9.10 救回版：1.60R停利＋延後至+0.95R保本）
+                # S2: 強攻魔王線突破（現股拉寬波段版）
                 if b["c"] > vwap[i] and b["c"] > boss_hi and dbars[i - 1]["c"] <= boss_hi and b["c"] > b["o"] and vrb >= 1.6:
-                    sl = min(b["l"], boss_hi) - tk
-                    rk = max(b["c"] - sl, tk * 2.0)
-                    tp = b["c"] + rk * 1.60
+                    raw_sl = min(b["l"], boss_hi) - tk
+                    rk = max(b["c"] - raw_sl, b["c"] * 0.0065)
+                    sl = b["c"] - rk
+                    tp = b["c"] + max(rk * 1.75, b["c"] * 0.0115)
                     if not t2u:
                         tr = _exit(dbars, i, 1, b["c"], sl, tp, "13:20", use_be=False); tr["code"], tr["strategy"], tr["side"] = it["c"], "S2_強攻魔王線突破", 1; ut.append(tr); t2u = True
-                    if (not t2) and gold and (not choppy) and td >= 0 and vwap[i] >= vwap[i - 1] and body_pct >= 0.42 and up_wick <= 0.34 and chg_now <= 5.5 and vw_bias <= 2.2 and (rk / b["c"]) <= 0.016:
-                        tr = _exit(dbars, i, 1, b["c"], sl, tp, "10:45", use_be=True, be_trigger_r=0.95); tr["code"], tr["strategy"], tr["side"] = it["c"], "S2_強攻魔王線突破", 1; ft.append(tr); t2 = True
+                    if (not t2) and gold and (not choppy) and td >= 0 and vwap[i] >= vwap[i - 1] and body_pct >= 0.45 and up_wick <= 0.30 and (0.5 <= chg_now <= 5.5) and vw_bias <= 2.0 and (rk / b["c"]) <= 0.016:
+                        tr = _exit(dbars, i, 1, b["c"], sl, tp, "11:15", use_be=True, be_trig_r=0.95, be_min_pct=0.85); tr["code"], tr["strategy"], tr["side"] = it["c"], "S2_強攻魔王線突破", 1; ft.append(tr); t2 = True
 
-                # S3: 力竭盤破均價線放空
+                # S3: 力竭破均價放空（現股當沖先賣後買王牌）
                 lh = (i >= 5 and max(x["h"] for x in dbars[i - 2:i + 1]) < max(x["h"] for x in dbars[:i - 2]))
-                if chg_now < 7.5 and lh and dbars[i - 1]["c"] >= vwap[i - 1] and b["c"] < vwap[i] and b["c"] < b["o"] and vrb >= 1.5:
-                    sl = max(b["h"], vwap[i] + tk * 2.0) + tk
-                    rk = max(sl - b["c"], tk * 2.0)
-                    tp = b["c"] - rk * 1.20
+                if chg_now < 7.0 and lh and dbars[i - 1]["c"] >= vwap[i - 1] and b["c"] < vwap[i] and b["c"] < b["o"] and vrb >= 1.5:
+                    raw_sl = max(b["h"], vwap[i] + tk * 2.0) + tk
+                    rk = max(raw_sl - b["c"], b["c"] * 0.0065)
+                    sl = b["c"] + rk
+                    tp = b["c"] - max(rk * 1.60, b["c"] * 0.0105)
                     if not t3u:
                         tr = _exit(dbars, i, -1, b["c"], sl, tp, "13:20", use_be=False); tr["code"], tr["strategy"], tr["side"] = it["c"], "S3_力竭破均價放空", -1; ut.append(tr); t3u = True
-                    if (not t3) and gold and (not choppy) and td <= 0 and b["c"] < m5_now and body_pct >= 0.40 and dn_wick <= 0.32 and (rk / b["c"]) <= 0.014:
-                        tr = _exit(dbars, i, -1, b["c"], sl, tp, "10:45", use_be=True, be_trigger_r=0.65); tr["code"], tr["strategy"], tr["side"] = it["c"], "S3_力竭破均價放空", -1; ft.append(tr); t3 = True
+                    if (not t3) and gold and (not choppy) and td <= 0 and b["c"] < m5_now and body_pct >= 0.40 and dn_wick <= 0.30 and (rk / b["c"]) <= 0.015:
+                        tr = _exit(dbars, i, -1, b["c"], sl, tp, "11:15", use_be=True, be_trig_r=0.80, be_min_pct=0.70); tr["code"], tr["strategy"], tr["side"] = it["c"], "S3_力竭破均價放空", -1; ft.append(tr); t3 = True
 
-                # S4: 招牌型態 × 箱型放量突破
+                # S4: 招牌箱型突破（現股高勝率版）
                 if i >= 6:
                     bb = dbars[i - 5:i]
                     bh, bl = max(x["h"] for x in bb), min(x["l"] for x in bb)
@@ -3461,14 +3462,31 @@ def run_mocha_daytrade_backtest(stocks, daily_cache_mem, trade_dt, ts_now):
                     v_pre = sum(x["v"] for x in bb[:3]) / 3.0
                     v_late = sum(x["v"] for x in bb[3:]) / 2.0
                     vol_contract = (v_late <= v_pre * 1.15)
-                    if 0.25 <= bw <= 1.8 and b["c"] > bh and b["c"] > b["o"] and vrb >= 1.6 and m5_now > m5p and m5_now > m20:
-                        sl = min(b["l"], bh - tk) - tk
-                        rk = max(b["c"] - sl, tk * 2.0)
-                        tp = b["c"] + rk * 1.15
+                    if 0.30 <= bw <= 1.8 and b["c"] > bh and b["c"] > b["o"] and vrb >= 1.6 and m5_now > m5p and m5_now > m20:
+                        raw_sl = min(b["l"], bh - tk) - tk
+                        rk = max(b["c"] - raw_sl, b["c"] * 0.0060)
+                        sl = b["c"] - rk
+                        tp = b["c"] + max(rk * 1.55, b["c"] * 0.0100)
                         if not t4u:
                             tr = _exit(dbars, i, 1, b["c"], sl, tp, "13:20", use_be=False); tr["code"], tr["strategy"], tr["side"] = it["c"], "S4_招牌箱型突破", 1; ut.append(tr); t4u = True
-                        if (not t4) and gold and (not choppy) and td >= 0 and b["c"] > vwap[i] and vwap[i] >= vwap[i - 1] and bl >= vwap[i] * 0.992 and body_pct >= 0.45 and up_wick <= 0.30 and vol_contract and 0.2 <= chg_now <= 5.5 and vw_bias <= 1.8 and (rk / b["c"]) <= 0.013:
-                            tr = _exit(dbars, i, 1, b["c"], sl, tp, "10:45", use_be=True, be_trigger_r=0.65); tr["code"], tr["strategy"], tr["side"] = it["c"], "S4_招牌箱型突破", 1; ft.append(tr); t4 = True
+                        if (not t4) and gold and (not choppy) and td >= 0 and b["c"] > vwap[i] and vwap[i] >= vwap[i - 1] and bl >= vwap[i] * 0.992 and body_pct >= 0.45 and up_wick <= 0.28 and vol_contract and 0.2 <= chg_now <= 5.5 and vw_bias <= 1.8 and (rk / b["c"]) <= 0.014:
+                            tr = _exit(dbars, i, 1, b["c"], sl, tp, "11:15", use_be=True, be_trig_r=0.80, be_min_pct=0.68); tr["code"], tr["strategy"], tr["side"] = it["c"], "S4_招牌箱型突破", 1; ft.append(tr); t4 = True
+
+                # S5: 🆕 強勢拉回均價線(VWAP)承接做多（現股免追高・免券源王牌）
+                if i >= 5 and vwap[i] > vwap[i - 2] and (0.8 <= chg_now <= 5.5):
+                    min_l2 = min(b["l"], dbars[i - 1]["l"])
+                    touched_vw = (vwap[i] * 0.992 <= min_l2 <= vwap[i] * 1.004)
+                    prior_pull = (dbars[i - 1]["c"] < dbars[i - 2]["c"] or dbars[i - 1]["c"] <= vwap[i - 1] * 1.003)
+                    reclaim_go = (b["c"] > vwap[i] and b["c"] > b["o"] and b["c"] > dbars[i - 1]["h"] and body_pct >= 0.40 and up_wick <= 0.32)
+                    if touched_vw and prior_pull and reclaim_go and vw_bias <= 1.5:
+                        raw_sl = min(b["l"], dbars[i - 1]["l"], vwap[i] - tk) - tk
+                        rk = max(b["c"] - raw_sl, b["c"] * 0.0055)
+                        sl = b["c"] - rk
+                        tp = b["c"] + max(rk * 1.65, b["c"] * 0.0105)
+                        if not t5u:
+                            tr = _exit(dbars, i, 1, b["c"], sl, tp, "13:20", use_be=False); tr["code"], tr["strategy"], tr["side"] = it["c"], "S5_回踩均價承接多", 1; ut.append(tr); t5u = True
+                        if (not t5) and pb_win and (not choppy) and td >= 0 and (rk / b["c"]) <= 0.0135:
+                            tr = _exit(dbars, i, 1, b["c"], sl, tp, "11:15", use_be=True, be_trig_r=0.80, be_min_pct=0.68); tr["code"], tr["strategy"], tr["side"] = it["c"], "S5_回踩均價承接多", 1; ft.append(tr); t5 = True
 
         return it, ft, ut, len(days), days[0], days[-1], by_day[days[-1]][-1]["c"]
 
@@ -3486,26 +3504,25 @@ def run_mocha_daytrade_backtest(stocks, daily_cache_mem, trade_dt, ts_now):
             px = float(st_ref.get("price") or lpx or 1.0)
             tk = _tw_tick(px)
             tk_pct = tk / px * 100.0
+            sbt = math.ceil(SPOT_COST / tk_pct)
             sf = _sum_tr(ft)
             per_stock.append({
                 "c": it["c"], "n": it["n"], "fc": it["fc"], "ft": it.get("ft", "小型"), "grp": it["grp"],
                 "lastPx": round(px, 2), "tick": tk,
-                "spotBeTicks": math.ceil(SPOT_COST / tk_pct),
-                "futBeTicks": math.ceil(FUT_COST / tk_pct),
+                "spotBeTicks": sbt,
                 "days": nd,
                 "tier": _classify_tier(sf),
-                "winRankScore": _win_rank_score(sf),
+                "winRankScore": _win_rank_score(sf, sbt),
                 "filtered": sf,
                 "unfiltered": _sum_tr(ut),
             })
 
-    per_stock.sort(key=lambda x: (x["winRankScore"], x["filtered"]["futPF"], x["filtered"]["futWinRate"]), reverse=True)
+    per_stock.sort(key=lambda x: (x["winRankScore"], x["filtered"]["spotPF"], x["filtered"]["spotWinRate"]), reverse=True)
     top20 = per_stock[:20]
     top20_codes = [x["c"] for x in top20]
     top20_set = set(top20_codes)
-    ab_codes = {x["c"] for x in top20 if x["tier"] in ("A", "B")}
     by_strat = []
-    for sn in ("S1_開盤跳空法", "S2_強攻魔王線突破", "S3_力竭破均價放空", "S4_招牌箱型突破"):
+    for sn in ("S1_開盤跳空法", "S2_強攻魔王線突破", "S3_力竭破均價放空", "S4_招牌箱型突破", "S5_回踩均價承接多"):
         by_strat.append({
             "strategy": sn,
             "filtered": _sum_tr([x for x in all_f if x["strategy"] == sn]),
@@ -3513,16 +3530,17 @@ def run_mocha_daytrade_backtest(stocks, daily_cache_mem, trade_dt, ts_now):
         })
     ov_f, ov_u = _sum_tr(all_f), _sum_tr(all_u)
     ov_top20 = _sum_tr([x for x in all_f if x.get("code") in top20_set])
-    ov_ab = _sum_tr([x for x in all_f if x.get("code") in ab_codes])
-    ov_s34 = _sum_tr([x for x in all_f if x["strategy"] in ("S3_力竭破均價放空", "S4_招牌箱型突破")])
+    ov_long = _sum_tr([x for x in all_f if x.get("side", 1) == 1])
+    ov_core = _sum_tr([x for x in all_f if x["strategy"] in ("S3_力竭破均價放空", "S4_招牌箱型突破", "S5_回踩均價承接多")])
     compact_trades = [
-        {"c": x["code"], "st": x["strategy"][:2], "sd": x.get("side", 1), "r": x["rawRet"], "sp": x["spotRet"], "f": x["futRet"], "rsn": x["reason"]}
+        {"c": x["code"], "st": x["strategy"][:2], "sd": x.get("side", 1), "r": x["rawRet"], "sp": x["spotRet"], "rsn": x["reason"]}
         for x in all_f
     ]
 
     return {
         "calibrated": len(per_stock) > 0,
-        "version": "V21.9.10-Top20Pool",
+        "version": "V21.9.11-SpotFirst",
+        "tradeMode": "SPOT_ONLY",
         "poolMode": "pool45",
         "tradeDate": trade_dt,
         "syncedAt": ts_now,
@@ -3531,20 +3549,18 @@ def run_mocha_daytrade_backtest(stocks, daily_cache_mem, trade_dt, ts_now):
         "tradingDays": max_days,
         "poolSize": len(per_stock),
         "sampleSize": len(top20),
-        "abCount": len(ab_codes),
         "top20Codes": top20_codes,
         "spotCostPct": SPOT_COST,
-        "futCostPct": FUT_COST,
+        "spotBeRawPct": SPOT_BE_RAW,
         "overallFiltered": ov_f,
         "overallUnfiltered": ov_u,
         "overallTop20": ov_top20,
-        "overallAB": ov_ab,
-        "overallS34": ov_s34,
+        "overallLong": ov_long,
+        "overallCore": ov_core,
         "filterLift": {
             "tradesAvoided": max(0, ov_u["trades"] - ov_f["trades"]),
-            "futWinRateDelta": round(ov_f["futWinRate"] - ov_u["futWinRate"], 1),
             "spotWinRateDelta": round(ov_f["spotWinRate"] - ov_u["spotWinRate"], 1),
-            "futPfDelta": round(ov_f["futPF"] - ov_u["futPF"], 2),
+            "spotPfDelta": round(ov_f["spotPF"] - ov_u["spotPF"], 2),
         },
         "byStrategy": by_strat,
         "perStock": top20,
@@ -4167,30 +4183,30 @@ def main():
     if mocha_bt.get("calibrated"):
         _mf, _mu, _fl = mocha_bt["overallFiltered"], mocha_bt["overallUnfiltered"], mocha_bt["filterLift"]
         _mt20 = mocha_bt.get("overallTop20") or _mf
-        _ms34 = mocha_bt.get("overallS34") or _mf
+        _mlong = mocha_bt.get("overallLong") or _mf
         _m_sec = [
-            f"\n## 20｜⚡ 摩卡當沖精華 V21.9.10 × 45 檔海選當沖勝率最高 TOP 20 報告（{mocha_bt['windowStart']} ～ {mocha_bt['windowEnd']}）",
-            f"- **全海選池（{mocha_bt.get('poolSize', 45)} 檔）**：`{_mf['trades']}` 筆｜股期淨勝率 **`{_mf['futWinRate']}%`**（實贏 `{_mf.get('realWinRate',0)}%`／保本 `{_mf.get('beRate',0)}%`／虧損 `{_mf.get('lossRate',0)}%`）｜現股淨勝率 `{_mf['spotWinRate']}%`｜均報 **`{_mf['avgFutRet']:+.3f}%`**｜PF **`{_mf['futPF']}`**。",
-            f"- **🏆 當沖勝率最高 TOP 20 檔精選組**：`{_mt20['trades']}` 筆｜股期淨勝率 **`{_mt20['futWinRate']}%`**（實贏 `{_mt20.get('realWinRate',0)}%`／保本 `{_mt20.get('beRate',0)}%`／虧損 `{_mt20.get('lossRate',0)}%`）｜現股淨勝率 `{_mt20['spotWinRate']}%`｜均報 **`{_mt20['avgFutRet']:+.3f}%`**｜PF **`{_mt20['futPF']}`**。",
-            f"- **💎 王牌戰法組（S3+S4）**：`{_ms34['trades']}` 筆｜股期淨勝率 **`{_ms34['futWinRate']}%`**（實贏 `{_ms34.get('realWinRate',0)}%`）｜均報 `{_ms34['avgFutRet']:+.3f}%`｜PF **`{_ms34['futPF']}`**。",
-            f"- **濾網避雷實證**：共避開 **`{_fl['tradesAvoided']}` 筆**雜訊單（股期勝率 `{_fl['futWinRateDelta']:+.1f}%`／PF `{_fl['futPfDelta']:+.2f}`）。\n",
-            "| 戰法 | 筆數 | 現股淨勝率 | 股期勝率 | 實贏% | 保本% | 虧損% | 股期均報 | 股期 PF |",
+            f"\n## 20｜⚡ 摩卡當沖 V21.9.11 現股專精版 × 45 檔股期標的海選 → 現股勝率最高 TOP 20（{mocha_bt['windowStart']} ～ {mocha_bt['windowEnd']}）",
+            f"- **🏆 現股勝率最高 TOP 20 組（純現股扣 0.2355% 稅費｜真保本鎖 +0.2855%）**：`{_mt20['trades']}` 筆｜**現股淨勝率 `{_mt20['spotWinRate']}%`**（實贏 `{_mt20.get('realWinRate',0)}%`／現股保本 `{_mt20.get('beRate',0)}%`／虧損 `{_mt20.get('lossRate',0)}%`）｜現股均淨報 **`{_mt20['avgSpotRet']:+.3f}%`**｜現股 PF **`{_mt20['spotPF']}`**。",
+            f"- **📊 全 45 檔股期標的池**：`{_mf['trades']}` 筆｜現股淨勝率 **`{_mf['spotWinRate']}%`**（實贏 `{_mf.get('realWinRate',0)}%`／保本 `{_mf.get('beRate',0)}%`／虧損 `{_mf.get('lossRate',0)}%`）｜現股均淨報 `{_mf['avgSpotRet']:+.3f}%`｜現股 PF **`{_mf['spotPF']}`**。",
+            f"- **🚀 現股純做多免借券組（S1+S2+S4+S5）**：`{_mlong['trades']}` 筆｜現股淨勝率 `{_mlong['spotWinRate']}%`｜均淨報 `{_mlong['avgSpotRet']:+.3f}%`｜PF **`{_mlong['spotPF']}`**。",
+            f"- **濾網避雷實證**：共避開 **`{_fl['tradesAvoided']}` 筆**雜訊單（現股勝率 `{_fl['spotWinRateDelta']:+.1f}%`／現股 PF `{_fl['spotPfDelta']:+.2f}`）。\n",
+            "| 戰法 | 筆數 | 原始勝率 | 現股淨勝率 | 實贏% | 現股保本% | 虧損% | 現股均淨報 | 現股 PF |",
             "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
         ]
         for _st in mocha_bt.get("byStrategy", []):
             _sf = _st["filtered"]
-            _m_sec.append(f"| **{_st['strategy']}** | {_sf['trades']} | {_sf['spotWinRate']}% | **{_sf['futWinRate']}%** | {_sf.get('realWinRate',0)}% | {_sf.get('beRate',0)}% | {_sf.get('lossRate',0)}% | **{_sf['avgFutRet']:+.3f}%** | **{_sf['futPF']}** |")
+            _m_sec.append(f"| **{_st['strategy']}** | {_sf['trades']} | {_sf['rawWinRate']}% | **{_sf['spotWinRate']}%** | {_sf.get('realWinRate',0)}% | {_sf.get('beRate',0)}% | {_sf.get('lossRate',0)}% | **{_sf['avgSpotRet']:+.3f}%** | **{_sf['spotPF']}** |")
         _m_sec += [
-            "\n| # | 體質 | 代號名稱 | 股期 | 族群 | 現股/股期回本 | 筆數 | 股期勝率 | 實贏/保本/虧損 | 股期均報 | 股期 PF |",
+            "\n| # | 體質 | 代號名稱 | 股期標的 | 族群 | 現股回本 | 筆數 | 現股勝率 | 實贏/保本/虧損 | 現股均淨報 | 現股 PF |",
             "| :---: | :---: | :--- | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |",
         ]
         for _mi, _mr in enumerate(mocha_bt.get("perStock", []), 1):
             _sf = _mr["filtered"]
             _tl = "⚠️樣本<3" if _mr.get("tier") == "LOW" else f"{_mr.get('tier','B')}級"
-            _m_sec.append(f"| {_mi} | {_tl} | **{_mr['c']} {_mr['n']}** | `{_mr['fc']}` | {_mr['grp']} | {_mr['spotBeTicks']}跳/**{_mr['futBeTicks']}跳** | {_sf['trades']} | **{_sf['futWinRate']}%** | {_sf.get('realWinRate',0)}%/{_sf.get('beRate',0)}%/{_sf.get('lossRate',0)}% | {_sf['avgFutRet']:+.3f}% | **{_sf['futPF']}** |")
+            _m_sec.append(f"| {_mi} | {_tl} | **{_mr['c']} {_mr['n']}** | `{_mr['fc']}` | {_mr['grp']} | {_mr['spotBeTicks']}跳 | {_sf['trades']} | **{_sf['spotWinRate']}%** | {_sf.get('realWinRate',0)}%/{_sf.get('beRate',0)}%/{_sf.get('lossRate',0)}% | {_sf['avgSpotRet']:+.3f}% | **{_sf['spotPF']}** |")
         md += _m_sec
         with open(os.path.join(DATA_DIR, "摩卡當沖20檔回測準確率報告.md"), "w", encoding="utf-8") as _mf_out:
-            _mf_out.write("# ⚡ 摩卡當沖精華 V21.9.10 × 45 檔海選勝率最高 TOP 20 報告\n" + "\n".join(_m_sec))
+            _mf_out.write("# ⚡ 摩卡當沖 V21.9.11 現股專精版 × TOP 20 報告\n" + "\n".join(_m_sec))
 
     with open(os.path.join(DATA_DIR, "V21_最新每日報告.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md))
