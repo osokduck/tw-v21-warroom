@@ -23,14 +23,14 @@
   "holdDays": 10,
   "holdDaysBear": 5,
   "costPct": 0.4425,
-  "bullTotalSignals": 5641,
+  "bullTotalSignals": 5638,
   "bearTotalSignals": 25120,
   "bullStatus": "CAUTION",
   "recommendedRegime": "DEFENSIVE",
   "bullByMarketRegime": {
     "above20ma": {
-      "trades": 466,
-      "winRate": 30.3,
+      "trades": 465,
+      "winRate": 30.1,
       "avgRet": 0.29,
       "pf": 1.1,
       "maxLoss": -5.44
@@ -127,9 +127,9 @@
     "3715 定穎投控",
     "3036 文曄",
     "3702 大聯大",
+    "2330 台積電",
     "6614 資拓宏宇",
     "2337 旺宏",
-    "2330 台積電",
     "8932 智通*",
     "4958 臻鼎-KY",
     "4916 事欣科",
@@ -164,12 +164,12 @@
     "rsExMin": 0.0,
     "exitMode": "buf15",
     "slPct": 5.0,
-    "trades": 611,
-    "winRate": 30.0,
+    "trades": 610,
+    "winRate": 29.8,
     "avgRet": 0.07,
     "pf": 1.02,
     "maxLoss": -5.44,
-    "score": -1.01,
+    "score": -1.022,
     "v21Min": 58,
     "rsMin": 70,
     "instiPos": false
@@ -196,12 +196,12 @@
       "rsExMin": 0.0,
       "exitMode": "buf15",
       "slPct": 5.0,
-      "trades": 611,
-      "winRate": 30.0,
+      "trades": 610,
+      "winRate": 29.8,
       "avgRet": 0.07,
       "pf": 1.02,
       "maxLoss": -5.44,
-      "score": -1.01
+      "score": -1.022
     },
     {
       "biasMax": 7.0,
@@ -210,12 +210,12 @@
       "rsExMin": 0.0,
       "exitMode": "buf15",
       "slPct": 4.0,
-      "trades": 611,
-      "winRate": 28.2,
+      "trades": 610,
+      "winRate": 28.0,
       "avgRet": 0.08,
       "pf": 1.03,
       "maxLoss": -4.44,
-      "score": -1.078
+      "score": -1.09
     },
     {
       "biasMax": 7.0,
