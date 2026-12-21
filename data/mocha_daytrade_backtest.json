@@ -3,10 +3,10 @@
   "version": "V21.9.12-SpotDualAce",
   "tradeMode": "SPOT_DUAL_ACE",
   "poolMode": "pool45",
-  "tradeDate": "2026-12-18",
-  "syncedAt": "2026-12-19 06:46",
-  "windowStart": "2026-09-22",
-  "windowEnd": "2026-12-18",
+  "tradeDate": "2026-12-21",
+  "syncedAt": "2026-12-21 16:41",
+  "windowStart": "2026-09-23",
+  "windowEnd": "2026-12-21",
   "tradingDays": 59,
   "poolSize": 45,
   "sweetPoolSize": 37,
@@ -36,26 +36,26 @@
   "spotCostPct": 0.2355,
   "spotBeRawPct": 0.2855,
   "overallFiltered": {
-    "trades": 119,
-    "rawWinRate": 54.6,
-    "spotWinRate": 52.1,
-    "realWinRate": 36.1,
-    "beRate": 16.0,
-    "lossRate": 47.9,
-    "avgRawRet": 0.221,
-    "avgSpotRet": -0.014,
-    "spotPF": 0.97
+    "trades": 118,
+    "rawWinRate": 55.1,
+    "spotWinRate": 52.5,
+    "realWinRate": 36.4,
+    "beRate": 16.1,
+    "lossRate": 47.5,
+    "avgRawRet": 0.229,
+    "avgSpotRet": -0.007,
+    "spotPF": 0.98
   },
   "overallUnfiltered": {
-    "trades": 839,
-    "rawWinRate": 45.6,
-    "spotWinRate": 42.8,
-    "realWinRate": 36.9,
-    "beRate": 5.8,
-    "lossRate": 57.2,
-    "avgRawRet": 0.071,
-    "avgSpotRet": -0.164,
-    "spotPF": 0.72
+    "trades": 836,
+    "rawWinRate": 45.5,
+    "spotWinRate": 42.6,
+    "realWinRate": 36.8,
+    "beRate": 5.7,
+    "lossRate": 57.4,
+    "avgRawRet": 0.061,
+    "avgSpotRet": -0.175,
+    "spotPF": 0.71
   },
   "overallTop20": {
     "trades": 54,
@@ -87,38 +87,38 @@
     "beRate": 25.0,
     "lossRate": 52.1,
     "avgRawRet": -0.003,
-    "avgSpotRet": -0.239,
+    "avgSpotRet": -0.238,
     "spotPF": 0.53
   },
   "filterLift": {
-    "tradesAvoided": 720,
-    "spotWinRateDelta": 9.3,
-    "spotPfDelta": 0.25
+    "tradesAvoided": 718,
+    "spotWinRateDelta": 9.9,
+    "spotPfDelta": 0.27
   },
   "byStrategy": [
     {
       "strategy": "S1_開盤跳空法",
       "filtered": {
-        "trades": 27,
-        "rawWinRate": 48.1,
-        "spotWinRate": 48.1,
-        "realWinRate": 29.6,
-        "beRate": 18.5,
-        "lossRate": 51.9,
-        "avgRawRet": -0.017,
-        "avgSpotRet": -0.252,
-        "spotPF": 0.59
+        "trades": 26,
+        "rawWinRate": 50.0,
+        "spotWinRate": 50.0,
+        "realWinRate": 30.8,
+        "beRate": 19.2,
+        "lossRate": 50.0,
+        "avgRawRet": 0.009,
+        "avgSpotRet": -0.227,
+        "spotPF": 0.62
       },
       "unfiltered": {
-        "trades": 32,
-        "rawWinRate": 40.6,
-        "spotWinRate": 40.6,
-        "realWinRate": 40.6,
+        "trades": 31,
+        "rawWinRate": 41.9,
+        "spotWinRate": 41.9,
+        "realWinRate": 41.9,
         "beRate": 0.0,
-        "lossRate": 59.4,
-        "avgRawRet": -0.035,
-        "avgSpotRet": -0.27,
-        "spotPF": 0.64
+        "lossRate": 58.1,
+        "avgRawRet": -0.014,
+        "avgSpotRet": -0.249,
+        "spotPF": 0.66
       }
     },
     {
@@ -135,40 +135,40 @@
         "spotPF": 1.16
       },
       "unfiltered": {
-        "trades": 807,
-        "rawWinRate": 45.8,
-        "spotWinRate": 42.9,
-        "realWinRate": 36.8,
-        "beRate": 6.1,
-        "lossRate": 57.1,
-        "avgRawRet": 0.076,
-        "avgSpotRet": -0.16,
-        "spotPF": 0.73
+        "trades": 805,
+        "rawWinRate": 45.6,
+        "spotWinRate": 42.6,
+        "realWinRate": 36.6,
+        "beRate": 6.0,
+        "lossRate": 57.4,
+        "avgRawRet": 0.063,
+        "avgSpotRet": -0.172,
+        "spotPF": 0.71
       }
     },
     {
       "strategy": "S4_招牌箱型突破",
       "filtered": {
-        "trades": 21,
-        "rawWinRate": 47.6,
-        "spotWinRate": 47.6,
-        "realWinRate": 14.3,
-        "beRate": 33.3,
-        "lossRate": 52.4,
-        "avgRawRet": 0.014,
-        "avgSpotRet": -0.222,
-        "spotPF": 0.39
+        "trades": 22,
+        "rawWinRate": 45.5,
+        "spotWinRate": 45.5,
+        "realWinRate": 13.6,
+        "beRate": 31.8,
+        "lossRate": 54.5,
+        "avgRawRet": -0.017,
+        "avgSpotRet": -0.252,
+        "spotPF": 0.35
       },
       "unfiltered": {
-        "trades": 1156,
-        "rawWinRate": 38.8,
-        "spotWinRate": 36.1,
-        "realWinRate": 32.2,
+        "trades": 1152,
+        "rawWinRate": 39.5,
+        "spotWinRate": 36.9,
+        "realWinRate": 33.0,
         "beRate": 3.9,
-        "lossRate": 63.9,
-        "avgRawRet": -0.087,
-        "avgSpotRet": -0.322,
-        "spotPF": 0.49
+        "lossRate": 63.1,
+        "avgRawRet": -0.076,
+        "avgSpotRet": -0.312,
+        "spotPF": 0.51
       }
     }
   ],
@@ -209,14 +209,14 @@
       },
       "unfiltered": {
         "trades": 45,
-        "rawWinRate": 35.6,
-        "spotWinRate": 35.6,
-        "realWinRate": 28.9,
+        "rawWinRate": 37.8,
+        "spotWinRate": 37.8,
+        "realWinRate": 31.1,
         "beRate": 6.7,
-        "lossRate": 64.4,
-        "avgRawRet": -0.3,
-        "avgSpotRet": -0.536,
-        "spotPF": 0.39
+        "lossRate": 62.2,
+        "avgRawRet": -0.258,
+        "avgSpotRet": -0.494,
+        "spotPF": 0.43
       }
     },
     {
@@ -225,7 +225,7 @@
       "fc": "QNF",
       "ft": "小型",
       "grp": "關鍵元件",
-      "lastPx": 1505.0,
+      "lastPx": 1530.0,
       "tick": 5.0,
       "spotBeTicks": 1,
       "days": 59,
@@ -254,12 +254,12 @@
         "spotPF": 3.25
       },
       "unfiltered": {
-        "trades": 44,
-        "rawWinRate": 52.3,
-        "spotWinRate": 52.3,
-        "realWinRate": 45.5,
-        "beRate": 6.8,
-        "lossRate": 47.7,
+        "trades": 42,
+        "rawWinRate": 52.4,
+        "spotWinRate": 52.4,
+        "realWinRate": 45.2,
+        "beRate": 7.1,
+        "lossRate": 47.6,
         "avgRawRet": 0.119,
         "avgSpotRet": -0.116,
         "spotPF": 0.81
@@ -271,7 +271,7 @@
       "fc": "VPF",
       "ft": "小型",
       "grp": "半導體IP",
-      "lastPx": 526.0,
+      "lastPx": 548.0,
       "tick": 1.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -301,14 +301,14 @@
       },
       "unfiltered": {
         "trades": 47,
-        "rawWinRate": 40.4,
-        "spotWinRate": 40.4,
-        "realWinRate": 40.4,
+        "rawWinRate": 42.6,
+        "spotWinRate": 42.6,
+        "realWinRate": 42.6,
         "beRate": 0.0,
-        "lossRate": 59.6,
-        "avgRawRet": -0.036,
-        "avgSpotRet": -0.271,
-        "spotPF": 0.58
+        "lossRate": 57.4,
+        "avgRawRet": -0.012,
+        "avgSpotRet": -0.247,
+        "spotPF": 0.6
       }
     },
     {
@@ -317,7 +317,7 @@
       "fc": "RSF",
       "ft": "小型",
       "grp": "半導體IP",
-      "lastPx": 3470.0,
+      "lastPx": 3815.0,
       "tick": 5.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -346,15 +346,15 @@
         "spotPF": 9.99
       },
       "unfiltered": {
-        "trades": 36,
-        "rawWinRate": 47.2,
-        "spotWinRate": 44.4,
-        "realWinRate": 38.9,
-        "beRate": 5.6,
-        "lossRate": 55.6,
-        "avgRawRet": 0.058,
-        "avgSpotRet": -0.177,
-        "spotPF": 0.73
+        "trades": 35,
+        "rawWinRate": 48.6,
+        "spotWinRate": 45.7,
+        "realWinRate": 40.0,
+        "beRate": 5.7,
+        "lossRate": 54.3,
+        "avgRawRet": 0.073,
+        "avgSpotRet": -0.163,
+        "spotPF": 0.75
       }
     },
     {
@@ -363,7 +363,7 @@
       "fc": "PYF",
       "ft": "小型",
       "grp": "高價趨勢",
-      "lastPx": 817.0,
+      "lastPx": 839.0,
       "tick": 1.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -392,14 +392,14 @@
         "spotPF": 1.81
       },
       "unfiltered": {
-        "trades": 65,
-        "rawWinRate": 35.4,
-        "spotWinRate": 21.5,
-        "realWinRate": 16.9,
-        "beRate": 4.6,
-        "lossRate": 78.5,
-        "avgRawRet": -0.166,
-        "avgSpotRet": -0.402,
+        "trades": 63,
+        "rawWinRate": 34.9,
+        "spotWinRate": 22.2,
+        "realWinRate": 17.5,
+        "beRate": 4.8,
+        "lossRate": 77.8,
+        "avgRawRet": -0.172,
+        "avgSpotRet": -0.407,
         "spotPF": 0.27
       }
     },
@@ -409,7 +409,7 @@
       "fc": "RFF",
       "ft": "小型",
       "grp": "AI伺服器散熱",
-      "lastPx": 1770.0,
+      "lastPx": 1805.0,
       "tick": 5.0,
       "spotBeTicks": 1,
       "days": 59,
@@ -455,7 +455,7 @@
       "fc": "PNF",
       "ft": "小型",
       "grp": "半導體IP",
-      "lastPx": 1210.0,
+      "lastPx": 1290.0,
       "tick": 5.0,
       "spotBeTicks": 1,
       "days": 59,
@@ -484,15 +484,15 @@
         "spotPF": 9.99
       },
       "unfiltered": {
-        "trades": 48,
-        "rawWinRate": 37.5,
-        "spotWinRate": 37.5,
-        "realWinRate": 33.3,
-        "beRate": 4.2,
-        "lossRate": 62.5,
-        "avgRawRet": -0.116,
-        "avgSpotRet": -0.351,
-        "spotPF": 0.56
+        "trades": 47,
+        "rawWinRate": 36.2,
+        "spotWinRate": 36.2,
+        "realWinRate": 31.9,
+        "beRate": 4.3,
+        "lossRate": 63.8,
+        "avgRawRet": -0.133,
+        "avgSpotRet": -0.368,
+        "spotPF": 0.55
       }
     },
     {
@@ -501,7 +501,7 @@
       "fc": "UHF",
       "ft": "小型",
       "grp": "AI伺服器散熱",
-      "lastPx": 2505.0,
+      "lastPx": 2485.0,
       "tick": 5.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -530,15 +530,15 @@
         "spotPF": 1.1
       },
       "unfiltered": {
-        "trades": 43,
-        "rawWinRate": 46.5,
-        "spotWinRate": 44.2,
-        "realWinRate": 39.5,
-        "beRate": 4.7,
-        "lossRate": 55.8,
-        "avgRawRet": 0.047,
-        "avgSpotRet": -0.189,
-        "spotPF": 0.7
+        "trades": 45,
+        "rawWinRate": 46.7,
+        "spotWinRate": 42.2,
+        "realWinRate": 37.8,
+        "beRate": 4.4,
+        "lossRate": 57.8,
+        "avgRawRet": 0.018,
+        "avgSpotRet": -0.217,
+        "spotPF": 0.66
       }
     },
     {
@@ -547,7 +547,7 @@
       "fc": "RVF",
       "ft": "小型",
       "grp": "AI伺服器散熱",
-      "lastPx": 1050.0,
+      "lastPx": 1110.0,
       "tick": 5.0,
       "spotBeTicks": 1,
       "days": 59,
@@ -576,15 +576,15 @@
         "spotPF": 9.99
       },
       "unfiltered": {
-        "trades": 39,
-        "rawWinRate": 35.9,
-        "spotWinRate": 35.9,
-        "realWinRate": 23.1,
-        "beRate": 12.8,
-        "lossRate": 64.1,
-        "avgRawRet": -0.182,
-        "avgSpotRet": -0.418,
-        "spotPF": 0.44
+        "trades": 40,
+        "rawWinRate": 35.0,
+        "spotWinRate": 35.0,
+        "realWinRate": 22.5,
+        "beRate": 12.5,
+        "lossRate": 65.0,
+        "avgRawRet": -0.211,
+        "avgSpotRet": -0.447,
+        "spotPF": 0.41
       }
     },
     {
@@ -593,7 +593,7 @@
       "fc": "PUF",
       "ft": "小型",
       "grp": "半導體IP",
-      "lastPx": 3630.0,
+      "lastPx": 3830.0,
       "tick": 5.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -628,8 +628,8 @@
         "realWinRate": 30.0,
         "beRate": 5.0,
         "lossRate": 65.0,
-        "avgRawRet": -0.073,
-        "avgSpotRet": -0.309,
+        "avgRawRet": -0.071,
+        "avgSpotRet": -0.307,
         "spotPF": 0.43
       }
     },
@@ -639,7 +639,7 @@
       "fc": "QIF",
       "ft": "小型",
       "grp": "關鍵元件",
-      "lastPx": 586.0,
+      "lastPx": 579.0,
       "tick": 1.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -668,14 +668,14 @@
         "spotPF": 7.89
       },
       "unfiltered": {
-        "trades": 34,
-        "rawWinRate": 44.1,
-        "spotWinRate": 38.2,
-        "realWinRate": 35.3,
-        "beRate": 2.9,
-        "lossRate": 61.8,
-        "avgRawRet": -0.014,
-        "avgSpotRet": -0.249,
+        "trades": 33,
+        "rawWinRate": 42.4,
+        "spotWinRate": 36.4,
+        "realWinRate": 36.4,
+        "beRate": 0.0,
+        "lossRate": 63.6,
+        "avgRawRet": -0.026,
+        "avgSpotRet": -0.261,
         "spotPF": 0.62
       }
     },
@@ -685,7 +685,7 @@
       "fc": "PWF",
       "ft": "小型",
       "grp": "AI伺服器散熱",
-      "lastPx": 1600.0,
+      "lastPx": 1675.0,
       "tick": 5.0,
       "spotBeTicks": 1,
       "days": 59,
@@ -715,14 +715,14 @@
       },
       "unfiltered": {
         "trades": 40,
-        "rawWinRate": 40.0,
-        "spotWinRate": 40.0,
-        "realWinRate": 30.0,
+        "rawWinRate": 42.5,
+        "spotWinRate": 42.5,
+        "realWinRate": 32.5,
         "beRate": 10.0,
-        "lossRate": 60.0,
-        "avgRawRet": -0.12,
-        "avgSpotRet": -0.355,
-        "spotPF": 0.47
+        "lossRate": 57.5,
+        "avgRawRet": -0.083,
+        "avgSpotRet": -0.319,
+        "spotPF": 0.52
       }
     },
     {
@@ -731,7 +731,7 @@
       "fc": "DKF",
       "ft": "標準",
       "grp": "AI伺服器權值",
-      "lastPx": 281.0,
+      "lastPx": 285.5,
       "tick": 0.5,
       "spotBeTicks": 2,
       "days": 59,
@@ -760,15 +760,15 @@
         "spotPF": 1.11
       },
       "unfiltered": {
-        "trades": 36,
-        "rawWinRate": 38.9,
-        "spotWinRate": 30.6,
-        "realWinRate": 27.8,
-        "beRate": 2.8,
-        "lossRate": 69.4,
-        "avgRawRet": -0.029,
-        "avgSpotRet": -0.264,
-        "spotPF": 0.42
+        "trades": 37,
+        "rawWinRate": 40.5,
+        "spotWinRate": 32.4,
+        "realWinRate": 29.7,
+        "beRate": 2.7,
+        "lossRate": 67.6,
+        "avgRawRet": 0.004,
+        "avgSpotRet": -0.231,
+        "spotPF": 0.48
       }
     },
     {
@@ -806,15 +806,15 @@
         "spotPF": 3.03
       },
       "unfiltered": {
-        "trades": 45,
-        "rawWinRate": 35.6,
-        "spotWinRate": 35.6,
-        "realWinRate": 35.6,
+        "trades": 46,
+        "rawWinRate": 37.0,
+        "spotWinRate": 37.0,
+        "realWinRate": 37.0,
         "beRate": 0.0,
-        "lossRate": 64.4,
-        "avgRawRet": -0.19,
-        "avgSpotRet": -0.425,
-        "spotPF": 0.4
+        "lossRate": 63.0,
+        "avgRawRet": -0.175,
+        "avgSpotRet": -0.411,
+        "spotPF": 0.41
       }
     },
     {
@@ -823,7 +823,7 @@
       "fc": "SDF",
       "ft": "標準",
       "grp": "重電能源",
-      "lastPx": 138.5,
+      "lastPx": 140.0,
       "tick": 0.5,
       "spotBeTicks": 1,
       "days": 59,
@@ -852,15 +852,15 @@
         "spotPF": 1.67
       },
       "unfiltered": {
-        "trades": 47,
-        "rawWinRate": 25.5,
-        "spotWinRate": 25.5,
-        "realWinRate": 14.9,
-        "beRate": 10.6,
-        "lossRate": 74.5,
-        "avgRawRet": -0.129,
-        "avgSpotRet": -0.365,
-        "spotPF": 0.39
+        "trades": 48,
+        "rawWinRate": 27.1,
+        "spotWinRate": 27.1,
+        "realWinRate": 16.7,
+        "beRate": 10.4,
+        "lossRate": 72.9,
+        "avgRawRet": -0.112,
+        "avgSpotRet": -0.347,
+        "spotPF": 0.4
       }
     },
     {
@@ -869,7 +869,7 @@
       "fc": "SFF",
       "ft": "小型",
       "grp": "PCB材料",
-      "lastPx": 3780.0,
+      "lastPx": 3725.0,
       "tick": 5.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -898,15 +898,15 @@
         "spotPF": 1.76
       },
       "unfiltered": {
-        "trades": 40,
-        "rawWinRate": 42.5,
-        "spotWinRate": 40.0,
-        "realWinRate": 40.0,
+        "trades": 41,
+        "rawWinRate": 41.5,
+        "spotWinRate": 39.0,
+        "realWinRate": 39.0,
         "beRate": 0.0,
-        "lossRate": 60.0,
-        "avgRawRet": 0.023,
-        "avgSpotRet": -0.212,
-        "spotPF": 0.65
+        "lossRate": 61.0,
+        "avgRawRet": -0.02,
+        "avgSpotRet": -0.256,
+        "spotPF": 0.6
       }
     },
     {
@@ -915,7 +915,7 @@
       "fc": "CYF",
       "ft": "標準",
       "grp": "記憶體族群",
-      "lastPx": 289.0,
+      "lastPx": 299.5,
       "tick": 0.5,
       "spotBeTicks": 2,
       "days": 59,
@@ -961,7 +961,7 @@
       "fc": "QGF",
       "ft": "小型",
       "grp": "半導體IP",
-      "lastPx": 703.0,
+      "lastPx": 773.0,
       "tick": 1.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -990,15 +990,15 @@
         "spotPF": 0.93
       },
       "unfiltered": {
-        "trades": 45,
-        "rawWinRate": 42.2,
-        "spotWinRate": 42.2,
-        "realWinRate": 35.6,
-        "beRate": 6.7,
-        "lossRate": 57.8,
-        "avgRawRet": -0.001,
-        "avgSpotRet": -0.236,
-        "spotPF": 0.57
+        "trades": 44,
+        "rawWinRate": 43.2,
+        "spotWinRate": 43.2,
+        "realWinRate": 36.4,
+        "beRate": 6.8,
+        "lossRate": 56.8,
+        "avgRawRet": 0.017,
+        "avgSpotRet": -0.218,
+        "spotPF": 0.59
       }
     },
     {
@@ -1007,7 +1007,7 @@
       "fc": "EPF",
       "ft": "標準",
       "grp": "高價趨勢",
-      "lastPx": 1010.0,
+      "lastPx": 1020.0,
       "tick": 5.0,
       "spotBeTicks": 1,
       "days": 59,
@@ -1037,14 +1037,14 @@
       },
       "unfiltered": {
         "trades": 63,
-        "rawWinRate": 36.5,
-        "spotWinRate": 34.9,
-        "realWinRate": 27.0,
+        "rawWinRate": 38.1,
+        "spotWinRate": 36.5,
+        "realWinRate": 28.6,
         "beRate": 7.9,
-        "lossRate": 65.1,
-        "avgRawRet": -0.259,
-        "avgSpotRet": -0.494,
-        "spotPF": 0.38
+        "lossRate": 63.5,
+        "avgRawRet": -0.263,
+        "avgSpotRet": -0.498,
+        "spotPF": 0.39
       }
     },
     {
@@ -1053,7 +1053,7 @@
       "fc": "VNF",
       "ft": "小型",
       "grp": "重電能源",
-      "lastPx": 617.0,
+      "lastPx": 619.0,
       "tick": 1.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -1082,15 +1082,15 @@
         "spotPF": 1.26
       },
       "unfiltered": {
-        "trades": 43,
-        "rawWinRate": 39.5,
-        "spotWinRate": 34.9,
-        "realWinRate": 30.2,
-        "beRate": 4.7,
-        "lossRate": 65.1,
-        "avgRawRet": -0.049,
-        "avgSpotRet": -0.285,
-        "spotPF": 0.5
+        "trades": 42,
+        "rawWinRate": 40.5,
+        "spotWinRate": 35.7,
+        "realWinRate": 31.0,
+        "beRate": 4.8,
+        "lossRate": 64.3,
+        "avgRawRet": -0.035,
+        "avgSpotRet": -0.27,
+        "spotPF": 0.52
       }
     }
   ],
@@ -1131,14 +1131,14 @@
       },
       "unfiltered": {
         "trades": 45,
-        "rawWinRate": 35.6,
-        "spotWinRate": 35.6,
-        "realWinRate": 28.9,
+        "rawWinRate": 37.8,
+        "spotWinRate": 37.8,
+        "realWinRate": 31.1,
         "beRate": 6.7,
-        "lossRate": 64.4,
-        "avgRawRet": -0.3,
-        "avgSpotRet": -0.536,
-        "spotPF": 0.39
+        "lossRate": 62.2,
+        "avgRawRet": -0.258,
+        "avgSpotRet": -0.494,
+        "spotPF": 0.43
       }
     },
     {
@@ -1147,7 +1147,7 @@
       "fc": "QNF",
       "ft": "小型",
       "grp": "關鍵元件",
-      "lastPx": 1505.0,
+      "lastPx": 1530.0,
       "tick": 5.0,
       "spotBeTicks": 1,
       "days": 59,
@@ -1176,12 +1176,12 @@
         "spotPF": 3.25
       },
       "unfiltered": {
-        "trades": 44,
-        "rawWinRate": 52.3,
-        "spotWinRate": 52.3,
-        "realWinRate": 45.5,
-        "beRate": 6.8,
-        "lossRate": 47.7,
+        "trades": 42,
+        "rawWinRate": 52.4,
+        "spotWinRate": 52.4,
+        "realWinRate": 45.2,
+        "beRate": 7.1,
+        "lossRate": 47.6,
         "avgRawRet": 0.119,
         "avgSpotRet": -0.116,
         "spotPF": 0.81
@@ -1193,7 +1193,7 @@
       "fc": "VPF",
       "ft": "小型",
       "grp": "半導體IP",
-      "lastPx": 526.0,
+      "lastPx": 548.0,
       "tick": 1.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -1223,14 +1223,14 @@
       },
       "unfiltered": {
         "trades": 47,
-        "rawWinRate": 40.4,
-        "spotWinRate": 40.4,
-        "realWinRate": 40.4,
+        "rawWinRate": 42.6,
+        "spotWinRate": 42.6,
+        "realWinRate": 42.6,
         "beRate": 0.0,
-        "lossRate": 59.6,
-        "avgRawRet": -0.036,
-        "avgSpotRet": -0.271,
-        "spotPF": 0.58
+        "lossRate": 57.4,
+        "avgRawRet": -0.012,
+        "avgSpotRet": -0.247,
+        "spotPF": 0.6
       }
     },
     {
@@ -1239,7 +1239,7 @@
       "fc": "RSF",
       "ft": "小型",
       "grp": "半導體IP",
-      "lastPx": 3470.0,
+      "lastPx": 3815.0,
       "tick": 5.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -1268,15 +1268,15 @@
         "spotPF": 9.99
       },
       "unfiltered": {
-        "trades": 36,
-        "rawWinRate": 47.2,
-        "spotWinRate": 44.4,
-        "realWinRate": 38.9,
-        "beRate": 5.6,
-        "lossRate": 55.6,
-        "avgRawRet": 0.058,
-        "avgSpotRet": -0.177,
-        "spotPF": 0.73
+        "trades": 35,
+        "rawWinRate": 48.6,
+        "spotWinRate": 45.7,
+        "realWinRate": 40.0,
+        "beRate": 5.7,
+        "lossRate": 54.3,
+        "avgRawRet": 0.073,
+        "avgSpotRet": -0.163,
+        "spotPF": 0.75
       }
     },
     {
@@ -1285,7 +1285,7 @@
       "fc": "PYF",
       "ft": "小型",
       "grp": "高價趨勢",
-      "lastPx": 817.0,
+      "lastPx": 839.0,
       "tick": 1.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -1314,14 +1314,14 @@
         "spotPF": 1.81
       },
       "unfiltered": {
-        "trades": 65,
-        "rawWinRate": 35.4,
-        "spotWinRate": 21.5,
-        "realWinRate": 16.9,
-        "beRate": 4.6,
-        "lossRate": 78.5,
-        "avgRawRet": -0.166,
-        "avgSpotRet": -0.402,
+        "trades": 63,
+        "rawWinRate": 34.9,
+        "spotWinRate": 22.2,
+        "realWinRate": 17.5,
+        "beRate": 4.8,
+        "lossRate": 77.8,
+        "avgRawRet": -0.172,
+        "avgSpotRet": -0.407,
         "spotPF": 0.27
       }
     },
@@ -1331,7 +1331,7 @@
       "fc": "RFF",
       "ft": "小型",
       "grp": "AI伺服器散熱",
-      "lastPx": 1770.0,
+      "lastPx": 1805.0,
       "tick": 5.0,
       "spotBeTicks": 1,
       "days": 59,
@@ -1377,7 +1377,7 @@
       "fc": "PNF",
       "ft": "小型",
       "grp": "半導體IP",
-      "lastPx": 1210.0,
+      "lastPx": 1290.0,
       "tick": 5.0,
       "spotBeTicks": 1,
       "days": 59,
@@ -1406,15 +1406,15 @@
         "spotPF": 9.99
       },
       "unfiltered": {
-        "trades": 48,
-        "rawWinRate": 37.5,
-        "spotWinRate": 37.5,
-        "realWinRate": 33.3,
-        "beRate": 4.2,
-        "lossRate": 62.5,
-        "avgRawRet": -0.116,
-        "avgSpotRet": -0.351,
-        "spotPF": 0.56
+        "trades": 47,
+        "rawWinRate": 36.2,
+        "spotWinRate": 36.2,
+        "realWinRate": 31.9,
+        "beRate": 4.3,
+        "lossRate": 63.8,
+        "avgRawRet": -0.133,
+        "avgSpotRet": -0.368,
+        "spotPF": 0.55
       }
     },
     {
@@ -1423,7 +1423,7 @@
       "fc": "UHF",
       "ft": "小型",
       "grp": "AI伺服器散熱",
-      "lastPx": 2505.0,
+      "lastPx": 2485.0,
       "tick": 5.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -1452,15 +1452,15 @@
         "spotPF": 1.1
       },
       "unfiltered": {
-        "trades": 43,
-        "rawWinRate": 46.5,
-        "spotWinRate": 44.2,
-        "realWinRate": 39.5,
-        "beRate": 4.7,
-        "lossRate": 55.8,
-        "avgRawRet": 0.047,
-        "avgSpotRet": -0.189,
-        "spotPF": 0.7
+        "trades": 45,
+        "rawWinRate": 46.7,
+        "spotWinRate": 42.2,
+        "realWinRate": 37.8,
+        "beRate": 4.4,
+        "lossRate": 57.8,
+        "avgRawRet": 0.018,
+        "avgSpotRet": -0.217,
+        "spotPF": 0.66
       }
     },
     {
@@ -1469,7 +1469,7 @@
       "fc": "RVF",
       "ft": "小型",
       "grp": "AI伺服器散熱",
-      "lastPx": 1050.0,
+      "lastPx": 1110.0,
       "tick": 5.0,
       "spotBeTicks": 1,
       "days": 59,
@@ -1498,15 +1498,15 @@
         "spotPF": 9.99
       },
       "unfiltered": {
-        "trades": 39,
-        "rawWinRate": 35.9,
-        "spotWinRate": 35.9,
-        "realWinRate": 23.1,
-        "beRate": 12.8,
-        "lossRate": 64.1,
-        "avgRawRet": -0.182,
-        "avgSpotRet": -0.418,
-        "spotPF": 0.44
+        "trades": 40,
+        "rawWinRate": 35.0,
+        "spotWinRate": 35.0,
+        "realWinRate": 22.5,
+        "beRate": 12.5,
+        "lossRate": 65.0,
+        "avgRawRet": -0.211,
+        "avgSpotRet": -0.447,
+        "spotPF": 0.41
       }
     },
     {
@@ -1515,7 +1515,7 @@
       "fc": "PUF",
       "ft": "小型",
       "grp": "半導體IP",
-      "lastPx": 3630.0,
+      "lastPx": 3830.0,
       "tick": 5.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -1550,8 +1550,8 @@
         "realWinRate": 30.0,
         "beRate": 5.0,
         "lossRate": 65.0,
-        "avgRawRet": -0.073,
-        "avgSpotRet": -0.309,
+        "avgRawRet": -0.071,
+        "avgSpotRet": -0.307,
         "spotPF": 0.43
       }
     },
@@ -1561,7 +1561,7 @@
       "fc": "QIF",
       "ft": "小型",
       "grp": "關鍵元件",
-      "lastPx": 586.0,
+      "lastPx": 579.0,
       "tick": 1.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -1590,14 +1590,14 @@
         "spotPF": 7.89
       },
       "unfiltered": {
-        "trades": 34,
-        "rawWinRate": 44.1,
-        "spotWinRate": 38.2,
-        "realWinRate": 35.3,
-        "beRate": 2.9,
-        "lossRate": 61.8,
-        "avgRawRet": -0.014,
-        "avgSpotRet": -0.249,
+        "trades": 33,
+        "rawWinRate": 42.4,
+        "spotWinRate": 36.4,
+        "realWinRate": 36.4,
+        "beRate": 0.0,
+        "lossRate": 63.6,
+        "avgRawRet": -0.026,
+        "avgSpotRet": -0.261,
         "spotPF": 0.62
       }
     },
@@ -1607,7 +1607,7 @@
       "fc": "PWF",
       "ft": "小型",
       "grp": "AI伺服器散熱",
-      "lastPx": 1600.0,
+      "lastPx": 1675.0,
       "tick": 5.0,
       "spotBeTicks": 1,
       "days": 59,
@@ -1637,14 +1637,14 @@
       },
       "unfiltered": {
         "trades": 40,
-        "rawWinRate": 40.0,
-        "spotWinRate": 40.0,
-        "realWinRate": 30.0,
+        "rawWinRate": 42.5,
+        "spotWinRate": 42.5,
+        "realWinRate": 32.5,
         "beRate": 10.0,
-        "lossRate": 60.0,
-        "avgRawRet": -0.12,
-        "avgSpotRet": -0.355,
-        "spotPF": 0.47
+        "lossRate": 57.5,
+        "avgRawRet": -0.083,
+        "avgSpotRet": -0.319,
+        "spotPF": 0.52
       }
     },
     {
@@ -1653,7 +1653,7 @@
       "fc": "DKF",
       "ft": "標準",
       "grp": "AI伺服器權值",
-      "lastPx": 281.0,
+      "lastPx": 285.5,
       "tick": 0.5,
       "spotBeTicks": 2,
       "days": 59,
@@ -1682,15 +1682,15 @@
         "spotPF": 1.11
       },
       "unfiltered": {
-        "trades": 36,
-        "rawWinRate": 38.9,
-        "spotWinRate": 30.6,
-        "realWinRate": 27.8,
-        "beRate": 2.8,
-        "lossRate": 69.4,
-        "avgRawRet": -0.029,
-        "avgSpotRet": -0.264,
-        "spotPF": 0.42
+        "trades": 37,
+        "rawWinRate": 40.5,
+        "spotWinRate": 32.4,
+        "realWinRate": 29.7,
+        "beRate": 2.7,
+        "lossRate": 67.6,
+        "avgRawRet": 0.004,
+        "avgSpotRet": -0.231,
+        "spotPF": 0.48
       }
     },
     {
@@ -1728,15 +1728,15 @@
         "spotPF": 3.03
       },
       "unfiltered": {
-        "trades": 45,
-        "rawWinRate": 35.6,
-        "spotWinRate": 35.6,
-        "realWinRate": 35.6,
+        "trades": 46,
+        "rawWinRate": 37.0,
+        "spotWinRate": 37.0,
+        "realWinRate": 37.0,
         "beRate": 0.0,
-        "lossRate": 64.4,
-        "avgRawRet": -0.19,
-        "avgSpotRet": -0.425,
-        "spotPF": 0.4
+        "lossRate": 63.0,
+        "avgRawRet": -0.175,
+        "avgSpotRet": -0.411,
+        "spotPF": 0.41
       }
     },
     {
@@ -1745,7 +1745,7 @@
       "fc": "SDF",
       "ft": "標準",
       "grp": "重電能源",
-      "lastPx": 138.5,
+      "lastPx": 140.0,
       "tick": 0.5,
       "spotBeTicks": 1,
       "days": 59,
@@ -1774,15 +1774,15 @@
         "spotPF": 1.67
       },
       "unfiltered": {
-        "trades": 47,
-        "rawWinRate": 25.5,
-        "spotWinRate": 25.5,
-        "realWinRate": 14.9,
-        "beRate": 10.6,
-        "lossRate": 74.5,
-        "avgRawRet": -0.129,
-        "avgSpotRet": -0.365,
-        "spotPF": 0.39
+        "trades": 48,
+        "rawWinRate": 27.1,
+        "spotWinRate": 27.1,
+        "realWinRate": 16.7,
+        "beRate": 10.4,
+        "lossRate": 72.9,
+        "avgRawRet": -0.112,
+        "avgSpotRet": -0.347,
+        "spotPF": 0.4
       }
     },
     {
@@ -1791,7 +1791,7 @@
       "fc": "SFF",
       "ft": "小型",
       "grp": "PCB材料",
-      "lastPx": 3780.0,
+      "lastPx": 3725.0,
       "tick": 5.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -1820,15 +1820,15 @@
         "spotPF": 1.76
       },
       "unfiltered": {
-        "trades": 40,
-        "rawWinRate": 42.5,
-        "spotWinRate": 40.0,
-        "realWinRate": 40.0,
+        "trades": 41,
+        "rawWinRate": 41.5,
+        "spotWinRate": 39.0,
+        "realWinRate": 39.0,
         "beRate": 0.0,
-        "lossRate": 60.0,
-        "avgRawRet": 0.023,
-        "avgSpotRet": -0.212,
-        "spotPF": 0.65
+        "lossRate": 61.0,
+        "avgRawRet": -0.02,
+        "avgSpotRet": -0.256,
+        "spotPF": 0.6
       }
     },
     {
@@ -1837,7 +1837,7 @@
       "fc": "CYF",
       "ft": "標準",
       "grp": "記憶體族群",
-      "lastPx": 289.0,
+      "lastPx": 299.5,
       "tick": 0.5,
       "spotBeTicks": 2,
       "days": 59,
@@ -1883,7 +1883,7 @@
       "fc": "QGF",
       "ft": "小型",
       "grp": "半導體IP",
-      "lastPx": 703.0,
+      "lastPx": 773.0,
       "tick": 1.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -1912,15 +1912,15 @@
         "spotPF": 0.93
       },
       "unfiltered": {
-        "trades": 45,
-        "rawWinRate": 42.2,
-        "spotWinRate": 42.2,
-        "realWinRate": 35.6,
-        "beRate": 6.7,
-        "lossRate": 57.8,
-        "avgRawRet": -0.001,
-        "avgSpotRet": -0.236,
-        "spotPF": 0.57
+        "trades": 44,
+        "rawWinRate": 43.2,
+        "spotWinRate": 43.2,
+        "realWinRate": 36.4,
+        "beRate": 6.8,
+        "lossRate": 56.8,
+        "avgRawRet": 0.017,
+        "avgSpotRet": -0.218,
+        "spotPF": 0.59
       }
     },
     {
@@ -1929,7 +1929,7 @@
       "fc": "EPF",
       "ft": "標準",
       "grp": "高價趨勢",
-      "lastPx": 1010.0,
+      "lastPx": 1020.0,
       "tick": 5.0,
       "spotBeTicks": 1,
       "days": 59,
@@ -1959,14 +1959,14 @@
       },
       "unfiltered": {
         "trades": 63,
-        "rawWinRate": 36.5,
-        "spotWinRate": 34.9,
-        "realWinRate": 27.0,
+        "rawWinRate": 38.1,
+        "spotWinRate": 36.5,
+        "realWinRate": 28.6,
         "beRate": 7.9,
-        "lossRate": 65.1,
-        "avgRawRet": -0.259,
-        "avgSpotRet": -0.494,
-        "spotPF": 0.38
+        "lossRate": 63.5,
+        "avgRawRet": -0.263,
+        "avgSpotRet": -0.498,
+        "spotPF": 0.39
       }
     },
     {
@@ -1975,7 +1975,7 @@
       "fc": "VNF",
       "ft": "小型",
       "grp": "重電能源",
-      "lastPx": 617.0,
+      "lastPx": 619.0,
       "tick": 1.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -2004,15 +2004,15 @@
         "spotPF": 1.26
       },
       "unfiltered": {
-        "trades": 43,
-        "rawWinRate": 39.5,
-        "spotWinRate": 34.9,
-        "realWinRate": 30.2,
-        "beRate": 4.7,
-        "lossRate": 65.1,
-        "avgRawRet": -0.049,
-        "avgSpotRet": -0.285,
-        "spotPF": 0.5
+        "trades": 42,
+        "rawWinRate": 40.5,
+        "spotWinRate": 35.7,
+        "realWinRate": 31.0,
+        "beRate": 4.8,
+        "lossRate": 64.3,
+        "avgRawRet": -0.035,
+        "avgSpotRet": -0.27,
+        "spotPF": 0.52
       }
     },
     {
@@ -2021,7 +2021,7 @@
       "fc": "QEF",
       "ft": "小型",
       "grp": "關鍵元件",
-      "lastPx": 346.5,
+      "lastPx": 355.0,
       "tick": 0.5,
       "spotBeTicks": 2,
       "days": 59,
@@ -2056,9 +2056,9 @@
         "realWinRate": 38.1,
         "beRate": 2.4,
         "lossRate": 59.5,
-        "avgRawRet": 0.011,
-        "avgSpotRet": -0.224,
-        "spotPF": 0.63
+        "avgRawRet": 0.025,
+        "avgSpotRet": -0.21,
+        "spotPF": 0.65
       }
     },
     {
@@ -2067,7 +2067,7 @@
       "fc": "QSF",
       "ft": "小型",
       "grp": "PCB材料",
-      "lastPx": 505.0,
+      "lastPx": 519.0,
       "tick": 1.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -2113,7 +2113,7 @@
       "fc": "VVF",
       "ft": "小型",
       "grp": "PCB材料",
-      "lastPx": 294.0,
+      "lastPx": 295.0,
       "tick": 0.5,
       "spotBeTicks": 2,
       "days": 59,
@@ -2142,15 +2142,15 @@
         "spotPF": 9.99
       },
       "unfiltered": {
-        "trades": 34,
-        "rawWinRate": 55.9,
-        "spotWinRate": 55.9,
-        "realWinRate": 52.9,
-        "beRate": 2.9,
-        "lossRate": 44.1,
-        "avgRawRet": 0.257,
-        "avgSpotRet": 0.021,
-        "spotPF": 1.04
+        "trades": 33,
+        "rawWinRate": 57.6,
+        "spotWinRate": 57.6,
+        "realWinRate": 54.5,
+        "beRate": 3.0,
+        "lossRate": 42.4,
+        "avgRawRet": 0.292,
+        "avgSpotRet": 0.057,
+        "spotPF": 1.11
       }
     },
     {
@@ -2159,7 +2159,7 @@
       "fc": "SVF",
       "ft": "小型",
       "grp": "AI伺服器散熱",
-      "lastPx": 5860.0,
+      "lastPx": 5850.0,
       "tick": 5.0,
       "spotBeTicks": 3,
       "days": 59,
@@ -2188,15 +2188,15 @@
         "spotPF": 1.18
       },
       "unfiltered": {
-        "trades": 50,
-        "rawWinRate": 46.0,
-        "spotWinRate": 44.0,
-        "realWinRate": 42.0,
+        "trades": 51,
+        "rawWinRate": 43.1,
+        "spotWinRate": 41.2,
+        "realWinRate": 39.2,
         "beRate": 2.0,
-        "lossRate": 56.0,
-        "avgRawRet": 0.034,
-        "avgSpotRet": -0.201,
-        "spotPF": 0.68
+        "lossRate": 58.8,
+        "avgRawRet": -0.06,
+        "avgSpotRet": -0.296,
+        "spotPF": 0.57
       }
     },
     {
@@ -2205,7 +2205,7 @@
       "fc": "FZF",
       "ft": "標準",
       "grp": "記憶體族群",
-      "lastPx": 101.5,
+      "lastPx": 103.5,
       "tick": 0.5,
       "spotBeTicks": 1,
       "days": 59,
@@ -2251,7 +2251,7 @@
       "fc": "OLF",
       "ft": "小型",
       "grp": "關鍵元件",
-      "lastPx": 4030.0,
+      "lastPx": 4225.0,
       "tick": 5.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -2297,7 +2297,7 @@
       "fc": "CCF",
       "ft": "標準",
       "grp": "半導體權值",
-      "lastPx": 86.0,
+      "lastPx": 88.6,
       "tick": 0.1,
       "spotBeTicks": 3,
       "days": 59,
@@ -2327,14 +2327,14 @@
       },
       "unfiltered": {
         "trades": 42,
-        "rawWinRate": 40.5,
-        "spotWinRate": 38.1,
-        "realWinRate": 33.3,
+        "rawWinRate": 38.1,
+        "spotWinRate": 35.7,
+        "realWinRate": 31.0,
         "beRate": 4.8,
-        "lossRate": 61.9,
-        "avgRawRet": 0.091,
-        "avgSpotRet": -0.145,
-        "spotPF": 0.72
+        "lossRate": 64.3,
+        "avgRawRet": 0.022,
+        "avgSpotRet": -0.214,
+        "spotPF": 0.6
       }
     },
     {
@@ -2343,7 +2343,7 @@
       "fc": "QFF",
       "ft": "小型",
       "grp": "半導體IP",
-      "lastPx": 2125.0,
+      "lastPx": 2195.0,
       "tick": 5.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -2372,15 +2372,15 @@
         "spotPF": 0.89
       },
       "unfiltered": {
-        "trades": 39,
-        "rawWinRate": 46.2,
-        "spotWinRate": 38.5,
-        "realWinRate": 33.3,
-        "beRate": 5.1,
-        "lossRate": 61.5,
-        "avgRawRet": 0.207,
-        "avgSpotRet": -0.028,
-        "spotPF": 0.92
+        "trades": 40,
+        "rawWinRate": 47.5,
+        "spotWinRate": 40.0,
+        "realWinRate": 35.0,
+        "beRate": 5.0,
+        "lossRate": 60.0,
+        "avgRawRet": 0.214,
+        "avgSpotRet": -0.022,
+        "spotPF": 0.94
       }
     },
     {
@@ -2389,7 +2389,7 @@
       "fc": "QRF",
       "ft": "小型",
       "grp": "AI伺服器權值",
-      "lastPx": 768.0,
+      "lastPx": 792.0,
       "tick": 1.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -2419,14 +2419,14 @@
       },
       "unfiltered": {
         "trades": 63,
-        "rawWinRate": 49.2,
-        "spotWinRate": 44.4,
-        "realWinRate": 36.5,
+        "rawWinRate": 50.8,
+        "spotWinRate": 46.0,
+        "realWinRate": 38.1,
         "beRate": 7.9,
-        "lossRate": 55.6,
-        "avgRawRet": 0.131,
-        "avgSpotRet": -0.104,
-        "spotPF": 0.75
+        "lossRate": 54.0,
+        "avgRawRet": 0.15,
+        "avgSpotRet": -0.085,
+        "spotPF": 0.79
       }
     },
     {
@@ -2435,7 +2435,7 @@
       "fc": "DHF",
       "ft": "標準",
       "grp": "AI伺服器權值",
-      "lastPx": 222.5,
+      "lastPx": 228.0,
       "tick": 0.5,
       "spotBeTicks": 2,
       "days": 59,
@@ -2465,14 +2465,14 @@
       },
       "unfiltered": {
         "trades": 45,
-        "rawWinRate": 28.9,
-        "spotWinRate": 22.2,
-        "realWinRate": 20.0,
+        "rawWinRate": 31.1,
+        "spotWinRate": 24.4,
+        "realWinRate": 22.2,
         "beRate": 2.2,
-        "lossRate": 77.8,
-        "avgRawRet": -0.138,
-        "avgSpotRet": -0.373,
-        "spotPF": 0.34
+        "lossRate": 75.6,
+        "avgRawRet": -0.109,
+        "avgSpotRet": -0.344,
+        "spotPF": 0.38
       }
     },
     {
@@ -2481,7 +2481,7 @@
       "fc": "UWF",
       "ft": "小型",
       "grp": "半導體IP",
-      "lastPx": 3745.0,
+      "lastPx": 3465.0,
       "tick": 5.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -2510,15 +2510,15 @@
         "spotPF": 0.12
       },
       "unfiltered": {
-        "trades": 31,
-        "rawWinRate": 38.7,
-        "spotWinRate": 35.5,
-        "realWinRate": 32.3,
-        "beRate": 3.2,
-        "lossRate": 64.5,
-        "avgRawRet": -0.138,
-        "avgSpotRet": -0.374,
-        "spotPF": 0.49
+        "trades": 29,
+        "rawWinRate": 37.9,
+        "spotWinRate": 37.9,
+        "realWinRate": 34.5,
+        "beRate": 3.4,
+        "lossRate": 62.1,
+        "avgRawRet": -0.123,
+        "avgSpotRet": -0.358,
+        "spotPF": 0.52
       }
     },
     {
@@ -2527,7 +2527,7 @@
       "fc": "CZF",
       "ft": "標準",
       "grp": "航運熱門",
-      "lastPx": 251.5,
+      "lastPx": 262.0,
       "tick": 0.5,
       "spotBeTicks": 2,
       "days": 59,
@@ -2556,12 +2556,12 @@
         "spotPF": 0.36
       },
       "unfiltered": {
-        "trades": 46,
-        "rawWinRate": 47.8,
-        "spotWinRate": 45.7,
-        "realWinRate": 37.0,
-        "beRate": 8.7,
-        "lossRate": 54.3,
+        "trades": 45,
+        "rawWinRate": 48.9,
+        "spotWinRate": 46.7,
+        "realWinRate": 37.8,
+        "beRate": 8.9,
+        "lossRate": 53.3,
         "avgRawRet": 0.075,
         "avgSpotRet": -0.161,
         "spotPF": 0.65
@@ -2573,7 +2573,7 @@
       "fc": "IRF",
       "ft": "標準",
       "grp": "PCB材料",
-      "lastPx": 633.0,
+      "lastPx": 651.0,
       "tick": 1.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -2602,15 +2602,15 @@
         "spotPF": 0.0
       },
       "unfiltered": {
-        "trades": 23,
-        "rawWinRate": 43.5,
-        "spotWinRate": 43.5,
-        "realWinRate": 43.5,
+        "trades": 24,
+        "rawWinRate": 45.8,
+        "spotWinRate": 45.8,
+        "realWinRate": 45.8,
         "beRate": 0.0,
-        "lossRate": 56.5,
-        "avgRawRet": 0.072,
-        "avgSpotRet": -0.164,
-        "spotPF": 0.75
+        "lossRate": 54.2,
+        "avgRawRet": 0.138,
+        "avgSpotRet": -0.097,
+        "spotPF": 0.84
       }
     },
     {
@@ -2619,12 +2619,12 @@
       "fc": "FQF",
       "ft": "標準",
       "grp": "AI伺服器權值",
-      "lastPx": 211.0,
+      "lastPx": 215.5,
       "tick": 0.5,
-      "spotBeTicks": 1,
+      "spotBeTicks": 2,
       "days": 59,
       "tier": "LOW",
-      "winRankScore": -6.92,
+      "winRankScore": -7.62,
       "filtered": {
         "trades": 1,
         "rawWinRate": 0.0,
@@ -2648,15 +2648,15 @@
         "spotPF": 0.0
       },
       "unfiltered": {
-        "trades": 41,
-        "rawWinRate": 41.5,
-        "spotWinRate": 39.0,
-        "realWinRate": 34.1,
-        "beRate": 4.9,
-        "lossRate": 61.0,
-        "avgRawRet": -0.017,
+        "trades": 42,
+        "rawWinRate": 40.5,
+        "spotWinRate": 38.1,
+        "realWinRate": 33.3,
+        "beRate": 4.8,
+        "lossRate": 61.9,
+        "avgRawRet": -0.016,
         "avgSpotRet": -0.252,
-        "spotPF": 0.57
+        "spotPF": 0.56
       }
     },
     {
@@ -2665,7 +2665,7 @@
       "fc": "DAF",
       "ft": "標準",
       "grp": "航運熱門",
-      "lastPx": 58.7,
+      "lastPx": 60.3,
       "tick": 0.1,
       "spotBeTicks": 2,
       "days": 59,
@@ -2694,15 +2694,15 @@
         "spotPF": 0.54
       },
       "unfiltered": {
-        "trades": 50,
-        "rawWinRate": 44.0,
-        "spotWinRate": 38.0,
-        "realWinRate": 30.0,
-        "beRate": 8.0,
-        "lossRate": 62.0,
-        "avgRawRet": -0.065,
-        "avgSpotRet": -0.3,
-        "spotPF": 0.4
+        "trades": 49,
+        "rawWinRate": 44.9,
+        "spotWinRate": 38.8,
+        "realWinRate": 30.6,
+        "beRate": 8.2,
+        "lossRate": 61.2,
+        "avgRawRet": -0.059,
+        "avgSpotRet": -0.295,
+        "spotPF": 0.41
       }
     },
     {
@@ -2711,7 +2711,7 @@
       "fc": "UQF",
       "ft": "小型",
       "grp": "高價趨勢",
-      "lastPx": 333.0,
+      "lastPx": 350.0,
       "tick": 0.5,
       "spotBeTicks": 2,
       "days": 59,
@@ -2740,15 +2740,15 @@
         "spotPF": 0.18
       },
       "unfiltered": {
-        "trades": 48,
-        "rawWinRate": 35.4,
-        "spotWinRate": 35.4,
-        "realWinRate": 31.2,
-        "beRate": 4.2,
-        "lossRate": 64.6,
-        "avgRawRet": -0.193,
-        "avgSpotRet": -0.428,
-        "spotPF": 0.39
+        "trades": 47,
+        "rawWinRate": 38.3,
+        "spotWinRate": 38.3,
+        "realWinRate": 34.0,
+        "beRate": 4.3,
+        "lossRate": 61.7,
+        "avgRawRet": -0.159,
+        "avgSpotRet": -0.395,
+        "spotPF": 0.42
       }
     },
     {
@@ -2757,7 +2757,7 @@
       "fc": "DBF",
       "ft": "標準",
       "grp": "航運熱門",
-      "lastPx": 21.3,
+      "lastPx": 21.9,
       "tick": 0.05,
       "spotBeTicks": 2,
       "days": 59,
@@ -2793,7 +2793,7 @@
         "beRate": 5.2,
         "lossRate": 69.0,
         "avgRawRet": -0.141,
-        "avgSpotRet": -0.377,
+        "avgSpotRet": -0.376,
         "spotPF": 0.31
       }
     },
@@ -2803,7 +2803,7 @@
       "fc": "IPF",
       "ft": "標準",
       "grp": "半導體IP",
-      "lastPx": 193.0,
+      "lastPx": 200.0,
       "tick": 0.5,
       "spotBeTicks": 1,
       "days": 59,
@@ -2832,15 +2832,15 @@
         "spotPF": 0.02
       },
       "unfiltered": {
-        "trades": 53,
-        "rawWinRate": 47.2,
-        "spotWinRate": 47.2,
-        "realWinRate": 37.7,
-        "beRate": 9.4,
-        "lossRate": 52.8,
-        "avgRawRet": 0.016,
-        "avgSpotRet": -0.219,
-        "spotPF": 0.68
+        "trades": 52,
+        "rawWinRate": 48.1,
+        "spotWinRate": 48.1,
+        "realWinRate": 38.5,
+        "beRate": 9.6,
+        "lossRate": 51.9,
+        "avgRawRet": 0.076,
+        "avgSpotRet": -0.159,
+        "spotPF": 0.75
       }
     },
     {
@@ -2849,7 +2849,7 @@
       "fc": "RGF",
       "ft": "小型",
       "grp": "AI伺服器散熱",
-      "lastPx": 5425.0,
+      "lastPx": 5220.0,
       "tick": 5.0,
       "spotBeTicks": 3,
       "days": 59,
@@ -2878,15 +2878,61 @@
         "spotPF": 0.06
       },
       "unfiltered": {
-        "trades": 38,
-        "rawWinRate": 57.9,
-        "spotWinRate": 50.0,
-        "realWinRate": 50.0,
+        "trades": 37,
+        "rawWinRate": 59.5,
+        "spotWinRate": 51.4,
+        "realWinRate": 51.4,
         "beRate": 0.0,
+        "lossRate": 48.6,
+        "avgRawRet": 0.293,
+        "avgSpotRet": 0.057,
+        "spotPF": 1.11
+      }
+    },
+    {
+      "c": "5274",
+      "n": "信驊",
+      "fc": "QAF",
+      "ft": "小型",
+      "grp": "半導體IP",
+      "lastPx": 11885.0,
+      "tick": 5.0,
+      "spotBeTicks": 6,
+      "days": 59,
+      "tier": "T3",
+      "winRankScore": -27.95,
+      "filtered": {
+        "trades": 2,
+        "rawWinRate": 50.0,
+        "spotWinRate": 50.0,
+        "realWinRate": 0.0,
+        "beRate": 50.0,
         "lossRate": 50.0,
-        "avgRawRet": 0.261,
-        "avgSpotRet": 0.025,
-        "spotPF": 1.05
+        "avgRawRet": -0.368,
+        "avgSpotRet": -0.604,
+        "spotPF": 0.04
+      },
+      "filteredAll3": {
+        "trades": 2,
+        "rawWinRate": 50.0,
+        "spotWinRate": 50.0,
+        "realWinRate": 0.0,
+        "beRate": 50.0,
+        "lossRate": 50.0,
+        "avgRawRet": -0.368,
+        "avgSpotRet": -0.604,
+        "spotPF": 0.04
+      },
+      "unfiltered": {
+        "trades": 39,
+        "rawWinRate": 41.0,
+        "spotWinRate": 41.0,
+        "realWinRate": 41.0,
+        "beRate": 0.0,
+        "lossRate": 59.0,
+        "avgRawRet": -0.056,
+        "avgSpotRet": -0.292,
+        "spotPF": 0.62
       }
     },
     {
@@ -2895,7 +2941,7 @@
       "fc": "RWF",
       "ft": "小型",
       "grp": "半導體IP",
-      "lastPx": 6760.0,
+      "lastPx": 6800.0,
       "tick": 5.0,
       "spotBeTicks": 4,
       "days": 59,
@@ -2924,15 +2970,15 @@
         "spotPF": 0.03
       },
       "unfiltered": {
-        "trades": 50,
-        "rawWinRate": 48.0,
-        "spotWinRate": 46.0,
-        "realWinRate": 46.0,
+        "trades": 52,
+        "rawWinRate": 46.2,
+        "spotWinRate": 44.2,
+        "realWinRate": 44.2,
         "beRate": 0.0,
-        "lossRate": 54.0,
-        "avgRawRet": -0.059,
-        "avgSpotRet": -0.294,
-        "spotPF": 0.58
+        "lossRate": 55.8,
+        "avgRawRet": -0.101,
+        "avgSpotRet": -0.337,
+        "spotPF": 0.54
       }
     },
     {
@@ -2941,7 +2987,7 @@
       "fc": "ULF",
       "ft": "小型",
       "grp": "AI伺服器散熱",
-      "lastPx": 886.0,
+      "lastPx": 914.0,
       "tick": 1.0,
       "spotBeTicks": 3,
       "days": 59,
@@ -2970,15 +3016,15 @@
         "spotPF": 0.0
       },
       "unfiltered": {
-        "trades": 40,
-        "rawWinRate": 40.0,
-        "spotWinRate": 40.0,
-        "realWinRate": 32.5,
-        "beRate": 7.5,
-        "lossRate": 60.0,
-        "avgRawRet": 0.067,
-        "avgSpotRet": -0.169,
-        "spotPF": 0.76
+        "trades": 39,
+        "rawWinRate": 41.0,
+        "spotWinRate": 41.0,
+        "realWinRate": 33.3,
+        "beRate": 7.7,
+        "lossRate": 59.0,
+        "avgRawRet": 0.108,
+        "avgSpotRet": -0.127,
+        "spotPF": 0.81
       }
     },
     {
@@ -2987,7 +3033,7 @@
       "fc": "QHF",
       "ft": "小型",
       "grp": "半導體IP",
-      "lastPx": 439.0,
+      "lastPx": 448.0,
       "tick": 0.5,
       "spotBeTicks": 3,
       "days": 59,
@@ -3005,72 +3051,26 @@
         "spotPF": 0.28
       },
       "filteredAll3": {
-        "trades": 3,
-        "rawWinRate": 33.3,
-        "spotWinRate": 33.3,
-        "realWinRate": 33.3,
+        "trades": 4,
+        "rawWinRate": 25.0,
+        "spotWinRate": 25.0,
+        "realWinRate": 25.0,
         "beRate": 0.0,
-        "lossRate": 66.7,
-        "avgRawRet": -0.053,
-        "avgSpotRet": -0.289,
-        "spotPF": 0.28
+        "lossRate": 75.0,
+        "avgRawRet": -0.204,
+        "avgSpotRet": -0.439,
+        "spotPF": 0.16
       },
       "unfiltered": {
-        "trades": 57,
-        "rawWinRate": 47.4,
-        "spotWinRate": 35.1,
-        "realWinRate": 29.8,
-        "beRate": 5.3,
-        "lossRate": 64.9,
-        "avgRawRet": 0.064,
-        "avgSpotRet": -0.172,
-        "spotPF": 0.63
-      }
-    },
-    {
-      "c": "5274",
-      "n": "信驊",
-      "fc": "QAF",
-      "ft": "小型",
-      "grp": "半導體IP",
-      "lastPx": 12440.0,
-      "tick": 5.0,
-      "spotBeTicks": 6,
-      "days": 59,
-      "tier": "T3",
-      "winRankScore": -69.22,
-      "filtered": {
-        "trades": 3,
-        "rawWinRate": 33.3,
-        "spotWinRate": 33.3,
-        "realWinRate": 0.0,
-        "beRate": 33.3,
-        "lossRate": 66.7,
-        "avgRawRet": -0.47,
-        "avgSpotRet": -0.706,
-        "spotPF": 0.02
-      },
-      "filteredAll3": {
-        "trades": 3,
-        "rawWinRate": 33.3,
-        "spotWinRate": 33.3,
-        "realWinRate": 0.0,
-        "beRate": 33.3,
-        "lossRate": 66.7,
-        "avgRawRet": -0.47,
-        "avgSpotRet": -0.706,
-        "spotPF": 0.02
-      },
-      "unfiltered": {
-        "trades": 40,
-        "rawWinRate": 40.0,
-        "spotWinRate": 40.0,
-        "realWinRate": 40.0,
-        "beRate": 0.0,
-        "lossRate": 60.0,
-        "avgRawRet": -0.072,
-        "avgSpotRet": -0.307,
-        "spotPF": 0.6
+        "trades": 56,
+        "rawWinRate": 44.6,
+        "spotWinRate": 32.1,
+        "realWinRate": 26.8,
+        "beRate": 5.4,
+        "lossRate": 67.9,
+        "avgRawRet": 0.017,
+        "avgSpotRet": -0.218,
+        "spotPF": 0.55
       }
     },
     {
@@ -3079,7 +3079,7 @@
       "fc": "VGF",
       "ft": "小型",
       "grp": "PCB材料",
-      "lastPx": 680.0,
+      "lastPx": 664.0,
       "tick": 1.0,
       "spotBeTicks": 2,
       "days": 59,
@@ -3114,9 +3114,9 @@
         "realWinRate": 52.6,
         "beRate": 5.3,
         "lossRate": 42.1,
-        "avgRawRet": 0.453,
-        "avgSpotRet": 0.217,
-        "spotPF": 1.42
+        "avgRawRet": 0.425,
+        "avgSpotRet": 0.19,
+        "spotPF": 1.35
       }
     },
     {
@@ -3125,7 +3125,7 @@
       "fc": "UOF",
       "ft": "小型",
       "grp": "半導體IP",
-      "lastPx": 4585.0,
+      "lastPx": 4695.0,
       "tick": 5.0,
       "spotBeTicks": 3,
       "days": 59,
@@ -3155,82 +3155,18 @@
       },
       "unfiltered": {
         "trades": 47,
-        "rawWinRate": 34.0,
+        "rawWinRate": 31.9,
         "spotWinRate": 31.9,
         "realWinRate": 31.9,
         "beRate": 0.0,
         "lossRate": 68.1,
-        "avgRawRet": -0.198,
-        "avgSpotRet": -0.434,
-        "spotPF": 0.41
+        "avgRawRet": -0.226,
+        "avgSpotRet": -0.461,
+        "spotPF": 0.39
       }
     }
   ],
   "trades": [
-    {
-      "c": "2330",
-      "st": "S3",
-      "sd": -1,
-      "r": 0.2092,
-      "sp": -0.0263,
-      "rsn": "CUTOFF"
-    },
-    {
-      "c": "2330",
-      "st": "S3",
-      "sd": -1,
-      "r": -0.2155,
-      "sp": -0.451,
-      "rsn": "CUTOFF"
-    },
-    {
-      "c": "2330",
-      "st": "S1",
-      "sd": 1,
-      "r": -0.6593,
-      "sp": -0.8948,
-      "rsn": "SL"
-    },
-    {
-      "c": "2330",
-      "st": "S4",
-      "sd": 1,
-      "r": 0.2855,
-      "sp": 0.05,
-      "rsn": "BE"
-    },
-    {
-      "c": "2330",
-      "st": "S3",
-      "sd": -1,
-      "r": 0.2855,
-      "sp": 0.05,
-      "rsn": "BE"
-    },
-    {
-      "c": "2330",
-      "st": "S3",
-      "sd": -1,
-      "r": 1.361,
-      "sp": 1.1255,
-      "rsn": "TP"
-    },
-    {
-      "c": "3105",
-      "st": "S3",
-      "sd": -1,
-      "r": 2.0926,
-      "sp": 1.8571,
-      "rsn": "TP"
-    },
-    {
-      "c": "3105",
-      "st": "S3",
-      "sd": -1,
-      "r": 0.0,
-      "sp": -0.2355,
-      "rsn": "CUTOFF"
-    },
     {
       "c": "2383",
       "st": "S4",
@@ -3246,22 +3182,6 @@
       "r": 1.7021,
       "sp": 1.4666,
       "rsn": "TP"
-    },
-    {
-      "c": "2308",
-      "st": "S3",
-      "sd": -1,
-      "r": 0.2855,
-      "sp": 0.05,
-      "rsn": "BE"
-    },
-    {
-      "c": "2308",
-      "st": "S3",
-      "sd": -1,
-      "r": 1.8018,
-      "sp": 1.5663,
-      "rsn": "CUTOFF"
     },
     {
       "c": "2454",
@@ -3312,31 +3232,23 @@
       "rsn": "BE"
     },
     {
-      "c": "2345",
+      "c": "3105",
       "st": "S3",
       "sd": -1,
-      "r": 2.0539,
-      "sp": 1.8184,
+      "r": 2.0926,
+      "sp": 1.8571,
       "rsn": "TP"
     },
     {
-      "c": "2345",
+      "c": "3105",
       "st": "S3",
       "sd": -1,
-      "r": 0.7246,
-      "sp": 0.4891,
+      "r": 0.0,
+      "sp": -0.2355,
       "rsn": "CUTOFF"
     },
     {
-      "c": "2345",
-      "st": "S3",
-      "sd": -1,
-      "r": -0.9475,
-      "sp": -1.183,
-      "rsn": "SL"
-    },
-    {
-      "c": "3653",
+      "c": "2308",
       "st": "S3",
       "sd": -1,
       "r": 0.2855,
@@ -3344,12 +3256,60 @@
       "rsn": "BE"
     },
     {
-      "c": "3653",
+      "c": "2308",
       "st": "S3",
       "sd": -1,
-      "r": -0.6638,
-      "sp": -0.8993,
+      "r": 1.8018,
+      "sp": 1.5663,
+      "rsn": "CUTOFF"
+    },
+    {
+      "c": "2330",
+      "st": "S3",
+      "sd": -1,
+      "r": 0.2092,
+      "sp": -0.0263,
+      "rsn": "CUTOFF"
+    },
+    {
+      "c": "2330",
+      "st": "S3",
+      "sd": -1,
+      "r": -0.2155,
+      "sp": -0.451,
+      "rsn": "CUTOFF"
+    },
+    {
+      "c": "2330",
+      "st": "S1",
+      "sd": 1,
+      "r": -0.6593,
+      "sp": -0.8948,
       "rsn": "SL"
+    },
+    {
+      "c": "2330",
+      "st": "S4",
+      "sd": 1,
+      "r": 0.2855,
+      "sp": 0.05,
+      "rsn": "BE"
+    },
+    {
+      "c": "2330",
+      "st": "S3",
+      "sd": -1,
+      "r": 0.2855,
+      "sp": 0.05,
+      "rsn": "BE"
+    },
+    {
+      "c": "2330",
+      "st": "S3",
+      "sd": -1,
+      "r": 1.361,
+      "sp": 1.1255,
+      "rsn": "TP"
     },
     {
       "c": "4958",
@@ -3358,54 +3318,6 @@
       "r": 0.2855,
       "sp": 0.05,
       "rsn": "BE"
-    },
-    {
-      "c": "2327",
-      "st": "S3",
-      "sd": -1,
-      "r": 1.4778,
-      "sp": 1.2423,
-      "rsn": "TP"
-    },
-    {
-      "c": "2327",
-      "st": "S3",
-      "sd": -1,
-      "r": -0.365,
-      "sp": -0.6005,
-      "rsn": "CUTOFF"
-    },
-    {
-      "c": "2327",
-      "st": "S3",
-      "sd": -1,
-      "r": 0.7968,
-      "sp": 0.5613,
-      "rsn": "CUTOFF"
-    },
-    {
-      "c": "2327",
-      "st": "S3",
-      "sd": -1,
-      "r": -1.0352,
-      "sp": -1.2707,
-      "rsn": "SL"
-    },
-    {
-      "c": "3529",
-      "st": "S3",
-      "sd": -1,
-      "r": 1.94,
-      "sp": 1.7045,
-      "rsn": "TP"
-    },
-    {
-      "c": "3529",
-      "st": "S1",
-      "sd": 1,
-      "r": 1.2109,
-      "sp": 0.9754,
-      "rsn": "TP"
     },
     {
       "c": "2059",
@@ -3464,52 +3376,44 @@
       "rsn": "TP"
     },
     {
-      "c": "6223",
+      "c": "2345",
       "st": "S3",
       "sd": -1,
-      "r": -0.5941,
-      "sp": -0.8296,
+      "r": 2.0539,
+      "sp": 1.8184,
+      "rsn": "TP"
+    },
+    {
+      "c": "2345",
+      "st": "S3",
+      "sd": -1,
+      "r": 0.7246,
+      "sp": 0.4891,
       "rsn": "CUTOFF"
     },
     {
-      "c": "6223",
+      "c": "2345",
       "st": "S3",
       "sd": -1,
-      "r": 0.2855,
-      "sp": 0.05,
-      "rsn": "BE"
-    },
-    {
-      "c": "6223",
-      "st": "S3",
-      "sd": -1,
-      "r": 0.2855,
-      "sp": 0.05,
-      "rsn": "BE"
-    },
-    {
-      "c": "3711",
-      "st": "S3",
-      "sd": -1,
-      "r": -1.0277,
-      "sp": -1.2632,
+      "r": -0.9475,
+      "sp": -1.183,
       "rsn": "SL"
     },
     {
-      "c": "3711",
+      "c": "3653",
       "st": "S3",
       "sd": -1,
-      "r": 0.5435,
-      "sp": 0.308,
-      "rsn": "CUTOFF"
+      "r": 0.2855,
+      "sp": 0.05,
+      "rsn": "BE"
     },
     {
-      "c": "3711",
+      "c": "3653",
       "st": "S3",
       "sd": -1,
-      "r": 1.6838,
-      "sp": 1.4483,
-      "rsn": "TP"
+      "r": -0.6638,
+      "sp": -0.8993,
+      "rsn": "SL"
     },
     {
       "c": "3017",
@@ -3565,6 +3469,102 @@
       "sd": 1,
       "r": 1.1903,
       "sp": 0.9548,
+      "rsn": "TP"
+    },
+    {
+      "c": "3711",
+      "st": "S3",
+      "sd": -1,
+      "r": -1.0277,
+      "sp": -1.2632,
+      "rsn": "SL"
+    },
+    {
+      "c": "3711",
+      "st": "S3",
+      "sd": -1,
+      "r": 0.5435,
+      "sp": 0.308,
+      "rsn": "CUTOFF"
+    },
+    {
+      "c": "3711",
+      "st": "S3",
+      "sd": -1,
+      "r": 1.6838,
+      "sp": 1.4483,
+      "rsn": "TP"
+    },
+    {
+      "c": "2327",
+      "st": "S3",
+      "sd": -1,
+      "r": 1.4778,
+      "sp": 1.2423,
+      "rsn": "TP"
+    },
+    {
+      "c": "2327",
+      "st": "S3",
+      "sd": -1,
+      "r": -0.365,
+      "sp": -0.6005,
+      "rsn": "CUTOFF"
+    },
+    {
+      "c": "2327",
+      "st": "S3",
+      "sd": -1,
+      "r": 0.7968,
+      "sp": 0.5613,
+      "rsn": "CUTOFF"
+    },
+    {
+      "c": "2327",
+      "st": "S3",
+      "sd": -1,
+      "r": -1.0352,
+      "sp": -1.2707,
+      "rsn": "SL"
+    },
+    {
+      "c": "6223",
+      "st": "S3",
+      "sd": -1,
+      "r": -0.5941,
+      "sp": -0.8296,
+      "rsn": "CUTOFF"
+    },
+    {
+      "c": "6223",
+      "st": "S3",
+      "sd": -1,
+      "r": 0.2855,
+      "sp": 0.05,
+      "rsn": "BE"
+    },
+    {
+      "c": "6223",
+      "st": "S3",
+      "sd": -1,
+      "r": 0.2855,
+      "sp": 0.05,
+      "rsn": "BE"
+    },
+    {
+      "c": "3529",
+      "st": "S3",
+      "sd": -1,
+      "r": 1.94,
+      "sp": 1.7045,
+      "rsn": "TP"
+    },
+    {
+      "c": "3529",
+      "st": "S1",
+      "sd": 1,
+      "r": 1.2109,
+      "sp": 0.9754,
       "rsn": "TP"
     },
     {
@@ -3624,38 +3624,6 @@
       "rsn": "CUTOFF"
     },
     {
-      "c": "2382",
-      "st": "S3",
-      "sd": -1,
-      "r": 1.072,
-      "sp": 0.8365,
-      "rsn": "CUTOFF"
-    },
-    {
-      "c": "2382",
-      "st": "S3",
-      "sd": -1,
-      "r": -0.3241,
-      "sp": -0.5596,
-      "rsn": "CUTOFF"
-    },
-    {
-      "c": "2382",
-      "st": "S4",
-      "sd": 1,
-      "r": 0.2855,
-      "sp": 0.05,
-      "rsn": "BE"
-    },
-    {
-      "c": "2382",
-      "st": "S3",
-      "sd": -1,
-      "r": 0.0,
-      "sp": -0.2355,
-      "rsn": "CUTOFF"
-    },
-    {
       "c": "2357",
       "st": "S3",
       "sd": -1,
@@ -3696,6 +3664,38 @@
       "rsn": "BE"
     },
     {
+      "c": "3034",
+      "st": "S3",
+      "sd": -1,
+      "r": -0.7252,
+      "sp": -0.9607,
+      "rsn": "SL"
+    },
+    {
+      "c": "3034",
+      "st": "S3",
+      "sd": -1,
+      "r": 0.566,
+      "sp": 0.3305,
+      "rsn": "CUTOFF"
+    },
+    {
+      "c": "3034",
+      "st": "S3",
+      "sd": -1,
+      "r": 0.0,
+      "sp": -0.2355,
+      "rsn": "CUTOFF"
+    },
+    {
+      "c": "3034",
+      "st": "S4",
+      "sd": 1,
+      "r": -0.6565,
+      "sp": -0.892,
+      "rsn": "SL"
+    },
+    {
       "c": "6669",
       "st": "S3",
       "sd": -1,
@@ -3710,22 +3710,6 @@
       "r": 1.5763,
       "sp": 1.3408,
       "rsn": "TP"
-    },
-    {
-      "c": "2379",
-      "st": "S3",
-      "sd": -1,
-      "r": 1.0596,
-      "sp": 0.8241,
-      "rsn": "CUTOFF"
-    },
-    {
-      "c": "2379",
-      "st": "S4",
-      "sd": 1,
-      "r": -0.6468,
-      "sp": -0.8823,
-      "rsn": "SL"
     },
     {
       "c": "2317",
@@ -3768,28 +3752,84 @@
       "rsn": "BE"
     },
     {
-      "c": "3034",
+      "c": "2382",
       "st": "S3",
       "sd": -1,
-      "r": -0.7252,
-      "sp": -0.9607,
-      "rsn": "SL"
-    },
-    {
-      "c": "3034",
-      "st": "S3",
-      "sd": -1,
-      "r": 0.566,
-      "sp": 0.3305,
+      "r": 1.072,
+      "sp": 0.8365,
       "rsn": "CUTOFF"
     },
     {
-      "c": "3034",
+      "c": "2382",
+      "st": "S3",
+      "sd": -1,
+      "r": -0.3241,
+      "sp": -0.5596,
+      "rsn": "CUTOFF"
+    },
+    {
+      "c": "2382",
+      "st": "S4",
+      "sd": 1,
+      "r": 0.2855,
+      "sp": 0.05,
+      "rsn": "BE"
+    },
+    {
+      "c": "2382",
       "st": "S3",
       "sd": -1,
       "r": 0.0,
       "sp": -0.2355,
       "rsn": "CUTOFF"
+    },
+    {
+      "c": "2379",
+      "st": "S3",
+      "sd": -1,
+      "r": 1.0596,
+      "sp": 0.8241,
+      "rsn": "CUTOFF"
+    },
+    {
+      "c": "2379",
+      "st": "S4",
+      "sd": 1,
+      "r": -0.6468,
+      "sp": -0.8823,
+      "rsn": "SL"
+    },
+    {
+      "c": "3324",
+      "st": "S3",
+      "sd": -1,
+      "r": -1.1268,
+      "sp": -1.3623,
+      "rsn": "SL"
+    },
+    {
+      "c": "3324",
+      "st": "S1",
+      "sd": 1,
+      "r": -1.2295,
+      "sp": -1.465,
+      "rsn": "SL"
+    },
+    {
+      "c": "8046",
+      "st": "S1",
+      "sd": 1,
+      "r": -1.0791,
+      "sp": -1.3146,
+      "rsn": "SL"
+    },
+    {
+      "c": "8046",
+      "st": "S1",
+      "sd": 1,
+      "r": 1.7177,
+      "sp": 1.4822,
+      "rsn": "TP"
     },
     {
       "c": "3533",
@@ -3840,78 +3880,6 @@
       "rsn": "TP"
     },
     {
-      "c": "5269",
-      "st": "S3",
-      "sd": -1,
-      "r": 2.0239,
-      "sp": 1.7884,
-      "rsn": "TP"
-    },
-    {
-      "c": "5269",
-      "st": "S1",
-      "sd": 1,
-      "r": 0.2855,
-      "sp": 0.05,
-      "rsn": "BE"
-    },
-    {
-      "c": "5274",
-      "st": "S3",
-      "sd": -1,
-      "r": 0.2855,
-      "sp": 0.05,
-      "rsn": "BE"
-    },
-    {
-      "c": "5274",
-      "st": "S3",
-      "sd": -1,
-      "r": -1.0219,
-      "sp": -1.2574,
-      "rsn": "SL"
-    },
-    {
-      "c": "5274",
-      "st": "S1",
-      "sd": 1,
-      "r": -0.6746,
-      "sp": -0.9101,
-      "rsn": "SL"
-    },
-    {
-      "c": "1519",
-      "st": "S3",
-      "sd": -1,
-      "r": 1.292,
-      "sp": 1.0565,
-      "rsn": "TP"
-    },
-    {
-      "c": "1519",
-      "st": "S1",
-      "sd": 1,
-      "r": -0.6,
-      "sp": -0.8355,
-      "rsn": "SL"
-    },
-    {
-      "c": "3324",
-      "st": "S3",
-      "sd": -1,
-      "r": -1.1268,
-      "sp": -1.3623,
-      "rsn": "SL"
-    },
-    {
-      "c": "3324",
-      "st": "S1",
-      "sd": 1,
-      "r": -1.2295,
-      "sp": -1.465,
-      "rsn": "SL"
-    },
-    {
       "c": "3035",
       "st": "S1",
       "sd": 1,
@@ -3936,6 +3904,54 @@
       "rsn": "SL"
     },
     {
+      "c": "1519",
+      "st": "S3",
+      "sd": -1,
+      "r": 1.292,
+      "sp": 1.0565,
+      "rsn": "TP"
+    },
+    {
+      "c": "1519",
+      "st": "S1",
+      "sd": 1,
+      "r": -0.6,
+      "sp": -0.8355,
+      "rsn": "SL"
+    },
+    {
+      "c": "5274",
+      "st": "S3",
+      "sd": -1,
+      "r": 0.2855,
+      "sp": 0.05,
+      "rsn": "BE"
+    },
+    {
+      "c": "5274",
+      "st": "S3",
+      "sd": -1,
+      "r": -1.0219,
+      "sp": -1.2574,
+      "rsn": "SL"
+    },
+    {
+      "c": "5269",
+      "st": "S3",
+      "sd": -1,
+      "r": 2.0239,
+      "sp": 1.7884,
+      "rsn": "TP"
+    },
+    {
+      "c": "5269",
+      "st": "S1",
+      "sd": 1,
+      "r": 0.2855,
+      "sp": 0.05,
+      "rsn": "BE"
+    },
+    {
       "c": "1513",
       "st": "S3",
       "sd": -1,
@@ -3958,6 +3974,30 @@
       "r": 0.0,
       "sp": -0.2355,
       "rsn": "CUTOFF"
+    },
+    {
+      "c": "6472",
+      "st": "S3",
+      "sd": -1,
+      "r": 0.7435,
+      "sp": 0.508,
+      "rsn": "CUTOFF"
+    },
+    {
+      "c": "6472",
+      "st": "S1",
+      "sd": 1,
+      "r": -1.5365,
+      "sp": -1.772,
+      "rsn": "SL"
+    },
+    {
+      "c": "6472",
+      "st": "S3",
+      "sd": -1,
+      "r": -0.8818,
+      "sp": -1.1173,
+      "rsn": "SL"
     },
     {
       "c": "3293",
@@ -4016,46 +4056,6 @@
       "rsn": "CUTOFF"
     },
     {
-      "c": "8046",
-      "st": "S1",
-      "sd": 1,
-      "r": -1.0791,
-      "sp": -1.3146,
-      "rsn": "SL"
-    },
-    {
-      "c": "8046",
-      "st": "S1",
-      "sd": 1,
-      "r": 1.7177,
-      "sp": 1.4822,
-      "rsn": "TP"
-    },
-    {
-      "c": "6472",
-      "st": "S3",
-      "sd": -1,
-      "r": 0.7435,
-      "sp": 0.508,
-      "rsn": "CUTOFF"
-    },
-    {
-      "c": "6472",
-      "st": "S1",
-      "sd": 1,
-      "r": -1.5365,
-      "sp": -1.772,
-      "rsn": "SL"
-    },
-    {
-      "c": "6472",
-      "st": "S3",
-      "sd": -1,
-      "r": -0.8818,
-      "sp": -1.1173,
-      "rsn": "SL"
-    },
-    {
       "c": "2301",
       "st": "S3",
       "sd": -1,
@@ -4096,12 +4096,20 @@
       "rsn": "SL"
     },
     {
-      "c": "2408",
-      "st": "S3",
-      "sd": -1,
-      "r": 1.8241,
-      "sp": 1.5886,
+      "c": "2344",
+      "st": "S1",
+      "sd": 1,
+      "r": 1.4623,
+      "sp": 1.2268,
       "rsn": "TP"
+    },
+    {
+      "c": "2344",
+      "st": "S1",
+      "sd": 1,
+      "r": -1.0638,
+      "sp": -1.2993,
+      "rsn": "SL"
     },
     {
       "c": "2603",
@@ -4152,22 +4160,6 @@
       "rsn": "CUTOFF"
     },
     {
-      "c": "2344",
-      "st": "S1",
-      "sd": 1,
-      "r": 1.4623,
-      "sp": 1.2268,
-      "rsn": "TP"
-    },
-    {
-      "c": "2344",
-      "st": "S1",
-      "sd": 1,
-      "r": -1.0638,
-      "sp": -1.2993,
-      "rsn": "SL"
-    },
-    {
       "c": "2337",
       "st": "S3",
       "sd": -1,
@@ -4184,59 +4176,11 @@
       "rsn": "TP"
     },
     {
-      "c": "2610",
-      "st": "S4",
-      "sd": 1,
-      "r": -0.2451,
-      "sp": -0.4806,
-      "rsn": "CUTOFF"
-    },
-    {
-      "c": "2610",
-      "st": "S4",
-      "sd": 1,
-      "r": 0.2398,
-      "sp": 0.0043,
-      "rsn": "CUTOFF"
-    },
-    {
-      "c": "2610",
+      "c": "2408",
       "st": "S3",
       "sd": -1,
-      "r": -0.2445,
-      "sp": -0.48,
-      "rsn": "CUTOFF"
-    },
-    {
-      "c": "2610",
-      "st": "S3",
-      "sd": -1,
-      "r": 0.0,
-      "sp": -0.2355,
-      "rsn": "CUTOFF"
-    },
-    {
-      "c": "2610",
-      "st": "S4",
-      "sd": 1,
-      "r": 0.0,
-      "sp": -0.2355,
-      "rsn": "CUTOFF"
-    },
-    {
-      "c": "2609",
-      "st": "S3",
-      "sd": -1,
-      "r": -1.0747,
-      "sp": -1.3102,
-      "rsn": "SL"
-    },
-    {
-      "c": "2609",
-      "st": "S4",
-      "sd": 1,
-      "r": 0.9375,
-      "sp": 0.702,
+      "r": 1.8241,
+      "sp": 1.5886,
       "rsn": "TP"
     },
     {
@@ -4286,6 +4230,62 @@
       "r": 0.2855,
       "sp": 0.05,
       "rsn": "BE"
+    },
+    {
+      "c": "2609",
+      "st": "S3",
+      "sd": -1,
+      "r": -1.0747,
+      "sp": -1.3102,
+      "rsn": "SL"
+    },
+    {
+      "c": "2609",
+      "st": "S4",
+      "sd": 1,
+      "r": 0.9375,
+      "sp": 0.702,
+      "rsn": "TP"
+    },
+    {
+      "c": "2610",
+      "st": "S4",
+      "sd": 1,
+      "r": -0.2451,
+      "sp": -0.4806,
+      "rsn": "CUTOFF"
+    },
+    {
+      "c": "2610",
+      "st": "S4",
+      "sd": 1,
+      "r": 0.2398,
+      "sp": 0.0043,
+      "rsn": "CUTOFF"
+    },
+    {
+      "c": "2610",
+      "st": "S3",
+      "sd": -1,
+      "r": -0.2445,
+      "sp": -0.48,
+      "rsn": "CUTOFF"
+    },
+    {
+      "c": "2610",
+      "st": "S3",
+      "sd": -1,
+      "r": 0.0,
+      "sp": -0.2355,
+      "rsn": "CUTOFF"
+    },
+    {
+      "c": "2610",
+      "st": "S4",
+      "sd": 1,
+      "r": 0.0,
+      "sp": -0.2355,
+      "rsn": "CUTOFF"
     }
   ]
 }
