@@ -3233,6 +3233,21 @@ MOCHA_POOL_45 = [
     {"c": "2609", "n": "陽明",       "tk": "2609.TW",  "fc": "DAF", "ft": "標準", "grp": "航運熱門",     "mini20": False},
     {"c": "2610", "n": "華航",       "tk": "2610.TW",  "fc": "DBF", "ft": "標準", "grp": "航運熱門",     "mini20": False},
     {"c": "1590", "n": "亞德客-KY",  "tk": "1590.TW",  "fc": "EPF", "ft": "標準", "grp": "高價趨勢",     "mini20": False},
+    {"c": "3231", "n": "緯創",       "tk": "3231.TW",  "fc": "DXF", "ft": "標準", "grp": "AI伺服器權值", "mini20": False},
+    {"c": "2376", "n": "技嘉",       "tk": "2376.TW",  "fc": "GHF", "ft": "標準", "grp": "AI伺服器權值", "mini20": False},
+    {"c": "2356", "n": "英業達",     "tk": "2356.TW",  "fc": "LQF", "ft": "標準", "grp": "AI伺服器權值", "mini20": False},
+    {"c": "2449", "n": "京元電子",   "tk": "2449.TW",  "fc": "GRF", "ft": "標準", "grp": "半導體封測",   "mini20": False},
+    {"c": "2313", "n": "華通",       "tk": "2313.TW",  "fc": "FTF", "ft": "標準", "grp": "PCB材料",      "mini20": False},
+    {"c": "2618", "n": "長榮航",     "tk": "2618.TW",  "fc": "HSF", "ft": "標準", "grp": "航運熱門",     "mini20": False},
+    {"c": "2377", "n": "微星",       "tk": "2377.TW",  "fc": "GIF", "ft": "標準", "grp": "AI伺服器權值", "mini20": False},
+    {"c": "3706", "n": "神達",       "tk": "3706.TW",  "fc": "PSF", "ft": "標準", "grp": "AI伺服器權值", "mini20": False},
+    {"c": "6239", "n": "力成",       "tk": "6239.TW",  "fc": "KCF", "ft": "標準", "grp": "半導體封測",   "mini20": False},
+    {"c": "2354", "n": "鴻準",       "tk": "2354.TW",  "fc": "GCF", "ft": "標準", "grp": "AI伺服器散熱", "mini20": False},
+    {"c": "1605", "n": "華新",       "tk": "1605.TW",  "fc": "CSF", "ft": "標準", "grp": "重電能源",     "mini20": False},
+    {"c": "3036", "n": "文曄",       "tk": "3036.TW",  "fc": "IQF", "ft": "標準", "grp": "半導體通路",   "mini20": False},
+    {"c": "2324", "n": "仁寶",       "tk": "2324.TW",  "fc": "CGF", "ft": "標準", "grp": "AI伺服器權值", "mini20": False},
+    {"c": "2353", "n": "宏碁",       "tk": "2353.TW",  "fc": "DSF", "ft": "標準", "grp": "AI伺服器權值", "mini20": False},
+    {"c": "3019", "n": "亞光",       "tk": "3019.TW",  "fc": "IMF", "ft": "標準", "grp": "光學熱門",     "mini20": False},
 ]
 MOCHA_MINI100_20 = [x for x in MOCHA_POOL_45 if x["mini20"]]
 
@@ -3250,6 +3265,7 @@ def run_mocha_daytrade_backtest(stocks, daily_cache_mem, trade_dt, ts_now):
     """V21.9.12 摩卡當沖純現股雙王牌版（Spot Dual-Ace：淘汰 S2/S5，主力 S1+S3 × 排除 3 跳死區 → TOP 20）"""
     SPOT_COST = 0.2355
     SPOT_BE_RAW = 0.2855
+    SPOT_MAX_PRICE = 1000.0
     ACE_SET = {"S1_開盤跳空法", "S3_力竭破均價放空"}
     STRAT_NAMES = ("S1_開盤跳空法", "S3_力竭破均價放空", "S4_招牌箱型突破")
     smap = {s["code"]: s for s in stocks}
@@ -3493,7 +3509,7 @@ def run_mocha_daytrade_backtest(stocks, daily_cache_mem, trade_dt, ts_now):
                 "unfiltered": _sum_tr(ut),
             })
 
-    sweet_pool = [x for x in per_stock if x["spotBeTicks"] <= 2]
+    sweet_pool = [x for x in per_stock if x["spotBeTicks"] <= 2 and x["lastPx"] <= SPOT_MAX_PRICE]
     sweet_pool.sort(key=lambda x: (x["winRankScore"], x["filtered"]["spotPF"], x["filtered"]["spotWinRate"]), reverse=True)
     per_stock.sort(key=lambda x: (x["winRankScore"], x["filtered"]["spotPF"], x["filtered"]["spotWinRate"]), reverse=True)
     top20 = sweet_pool[:20] if len(sweet_pool) >= 10 else per_stock[:20]
@@ -3520,7 +3536,8 @@ def run_mocha_daytrade_backtest(stocks, daily_cache_mem, trade_dt, ts_now):
 
     return {
         "calibrated": len(per_stock) > 0,
-        "version": "V21.9.12-SpotDualAce",
+        "version": "V21.9.14-SpotUnder1000",
+        "maxPrice": SPOT_MAX_PRICE,
         "tradeMode": "SPOT_DUAL_ACE",
         "poolMode": "pool45",
         "tradeDate": trade_dt,
@@ -4165,7 +4182,7 @@ def main():
     if mocha_bt.get("calibrated"):
         _mf = mocha_bt["overallFiltered"]
         _mt20 = mocha_bt.get("overallTop20") or _mf
-        log(f"  ⚡ 摩卡 V21.9.12 純現股雙王牌海選完成（S1+S3 主力×排除3跳）（{mocha_bt['windowStart']}～{mocha_bt['windowEnd']}，海選 {mocha_bt.get('poolSize', 45)} 檔 → TOP {mocha_bt['sampleSize']} 檔）｜TOP20 現股淨勝率 {_mt20['spotWinRate']}% (實贏 {_mt20.get('realWinRate',0)}%)｜現股 PF {_mt20['spotPF']}｜全池現股勝率 {_mf['spotWinRate']}%")
+        log(f"  ⚡ 摩卡 V21.9.14 純現股雙王牌（≤1000元）海選完成（S1+S3 主力×排除3跳）（{mocha_bt['windowStart']}～{mocha_bt['windowEnd']}，海選 {mocha_bt.get('poolSize', 45)} 檔 → TOP {mocha_bt['sampleSize']} 檔）｜TOP20 現股淨勝率 {_mt20['spotWinRate']}% (實贏 {_mt20.get('realWinRate',0)}%)｜現股 PF {_mt20['spotPF']}｜全池現股勝率 {_mf['spotWinRate']}%")
     log(f"  💸 個股資金流入分析完成：雙金流入 {stock_inflow_analysis['summary']['dualInflowCnt']} 檔｜連日流入 {stock_inflow_analysis['summary']['consecInflowCnt']} 檔（Top20法人 {stock_inflow_analysis['summary']['top20InstiYi']:+.1f}億）")
     log(f"  ⚔️ 三刀流剛突破240MA分析完成：共 {blade240_analysis['summary']['total']} 檔（三刀多頭初成 {blade240_analysis['summary']['trioFreshCnt']}｜剛破240MA {blade240_analysis['summary']['justCrossCnt']}｜吸金×剛破240MA {blade240_analysis['summary']['inflowDual240Cnt']} 檔）")
     log(f"  🧭 大盤趨勢反轉提醒：{mkt_trend_rev['label']}（空翻多 {mkt_trend_rev['bullTurnScore']}分 / 多翻空 {mkt_trend_rev['bearTurnScore']}分）")
@@ -4543,7 +4560,7 @@ def main():
         _mt20 = mocha_bt.get("overallTop20") or _mf
         _mlong = mocha_bt.get("overallLong") or _mf
         _m_sec = [
-            f"\n## 20｜⚡ 摩卡當沖 V21.9.12 純現股雙王牌版（S1+S3 主力 × 排除 3 跳死區 → TOP 20｜{mocha_bt['windowStart']} ～ {mocha_bt['windowEnd']}）",
+            f"\n## 20｜⚡ 摩卡當沖 V21.9.14 純現股雙王牌（≤1000元）版（S1+S3 主力 × 排除 3 跳死區 → TOP 20｜{mocha_bt['windowStart']} ～ {mocha_bt['windowEnd']}）",
             f"- **🏆 1～2 跳現股雙王牌 TOP 20 組（S1+S3｜扣 0.2355% 稅費｜真保本鎖 +0.2855%）**：`{_mt20['trades']}` 筆｜**現股淨勝率 `{_mt20['spotWinRate']}%`**（實贏 `{_mt20.get('realWinRate',0)}%`／現股保本 `{_mt20.get('beRate',0)}%`／虧損 `{_mt20.get('lossRate',0)}%`）｜現股均淨報 **`{_mt20['avgSpotRet']:+.3f}%`**｜現股 PF **`{_mt20['spotPF']}`**。",
             f"- **📊 全 45 檔雙王牌基準（S1+S3）**：`{_mf['trades']}` 筆｜現股淨勝率 **`{_mf['spotWinRate']}%`**（實贏 `{_mf.get('realWinRate',0)}%`／保本 `{_mf.get('beRate',0)}%`／虧損 `{_mf.get('lossRate',0)}%`）｜現股均淨報 `{_mf['avgSpotRet']:+.3f}%`｜現股 PF **`{_mf['spotPF']}`**。",
             f"- **🚀 純做多免借券組（S1+S4）**：`{_mlong['trades']}` 筆｜現股淨勝率 `{_mlong['spotWinRate']}%`｜均淨報 `{_mlong['avgSpotRet']:+.3f}%`｜PF **`{_mlong['spotPF']}`**。",
@@ -4564,7 +4581,7 @@ def main():
             _m_sec.append(f"| {_mi} | {_tl} | **{_mr['c']} {_mr['n']}** | `{_mr['fc']}` | {_mr['grp']} | {_mr['spotBeTicks']}跳 | {_sf['trades']} | **{_sf['spotWinRate']}%** | {_sf.get('realWinRate',0)}%/{_sf.get('beRate',0)}%/{_sf.get('lossRate',0)}% | {_sf['avgSpotRet']:+.3f}% | **{_sf['spotPF']}** |")
         md += _m_sec
         with open(os.path.join(DATA_DIR, "摩卡當沖20檔回測準確率報告.md"), "w", encoding="utf-8") as _mf_out:
-            _mf_out.write("# ⚡ 摩卡當沖 V21.9.12 純現股雙王牌版（S1+S3 主力）TOP 20 報告\n" + "\n".join(_m_sec))
+            _mf_out.write("# ⚡ 摩卡當沖 V21.9.14 純現股雙王牌（≤1000元）版（S1+S3 主力）TOP 20 報告\n" + "\n".join(_m_sec))
 
     with open(os.path.join(DATA_DIR, "V21_最新每日報告.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(md))
